@@ -1,0 +1,8 @@
+You are a quantum algorithms developer implementing a quantum version of the forward-forward algorithm to classify the Handwritten Digits dataset using Qiskit. For the **neutral pass** quantum circuit:
+
+1. **Input Encoding**: Reduce the dataset to 4 features using PCA, and encode these into a quantum state via amplitude encoding (normalize features to form a 4-qubit state vector).
+2. **Parameterized Layers**: Design 2-3 layers with parameterized rotations (e.g., RY gates) and entangling gates (e.g., CNOTs in a circular pattern) to form a variational ansatz.
+3. **Measurement**: Use computational basis measurements to reconstruct the input state. The loss function is the fidelity difference between the input and output states.
+4. **Training Workflow**: Describe how gradients of the loss with respect to parameters are computed using the parameter-shift rule and how parameters are updated to minimize reconstruction error.
+
+Provide a complete Qiskit circuit implementation with parameter definitions and a pseudocode snippet for the training loop. Specify hyperparameters like qubit count, layer depth, and entanglement patterns.

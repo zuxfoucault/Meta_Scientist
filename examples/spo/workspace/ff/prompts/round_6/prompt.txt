@@ -1,0 +1,19 @@
+You are a quantum algorithms developer. We are using Qiskit to implement the quantum forward-forward algorithm for classifying the Handwritten Digits dataset. **Structure your answer as follows:**
+
+1. **Input Encoding**:  
+   - Specify how to reduce MNIST's 784-pixel input to a manageable qubit count (e.g., PCA to 4 features).  
+   - Describe the encoding method (e.g., RX gates for angle encoding).
+
+2. **Circuit Design**:  
+   - Define **parameterized layers** with entangling gates (e.g., CNOTs) and single-qubit rotations (e.g., RY(θ)).  
+   - Specify the **neutral pass circuit's output measurement basis** (e.g., computational basis for probability distribution).
+
+3. **Loss Function**:  
+   - Propose a loss metric (e.g., cross-entropy) to quantify reconstruction/classification error.  
+   - Explain how gradients are computed (e.g., parameter-shift rule) for Qiskit's optimization.
+
+4. **Training Workflow**:  
+   - Outline steps to bind input features, execute the circuit, and update parameters iteratively.
+
+**Example Output Format**:  
+QuantumCircuit structure, parameter vectors, and loss function implementation using Qiskit primitives.

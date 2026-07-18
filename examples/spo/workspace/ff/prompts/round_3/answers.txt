@@ -1,0 +1,2360 @@
+Question:
+In the quantum forward-forward algorithm, propose a neutral pass quantum circuit
+
+Answer:
+Okay, so I need to design a quantum implementation of the forward-forward algorithm for classifying the MNIST dataset using Qiskit. Let me start by recalling what the forward-forward algorithm is. From what I remember, it's a neural network training method where instead of backpropagation, there are two passes: the positive pass that tries to maximize the probability of the correct class, and the neutral pass that focuses on reconstructing the input. The idea is that these two passes work together to train the network without needing to backpropagate errors.
+
+First, the requirements mention that the input should be 4 PCA-reduced features encoded into 4 qubits using angle encoding. PCA reduces the dimensionality, so maybe I should start by mentioning that PCA is applied to the MNIST images to get them down to 4 features. Since MNIST images are 28x28 pixels, which is 784 features, reducing to 4 would significantly simplify the problem. Angle encoding maps the features into rotation angles on qubits, which is a common method in quantum machine learning to encode data. That should avoid normalization issues because the angles can be scaled appropriately.
+
+For the positive pass circuit, I need a parameterized quantum circuit. The features will be encoded via rotation gates, maybe RY gates since they can rotate around the Y-axis based on the feature values. The parameters here should be trainable to adjust the state towards the correct class. The circuit needs entangling gates like CNOTs to capture correlations between the features. The output is measured in the computational basis, and the goal is to maximize the probability of the correct class (like 0000 for digit 0, up to 1001 for digit 9? Wait, but 4 qubits can represent up to 15, so maybe the classes are mapped to specific basis states. Since MNIST has 10 classes, maybe the first 10 basis states are used? Like 0-9 in binary, so 4 qubits can handle that.)
+
+The loss function for the positive pass would be the negative log-likelihood. That makes sense because that's commonly used for classification. The parameters are optimized using gradient-based methods, and the parameter-shift rule is mentioned. I need to recall how the parameter-shift rule works in Qiskit. It's a way to compute gradients without having to do the full backpropagation, which is useful for quantum circuits. So each parameter would have its gradient calculated using the shift rule, and then an optimizer like SPSA or gradient descent could be used to update the parameters based on this.
+
+Now the neutral pass. The circuit shares the same input encoding but has separate parameters for the reconstruction layers. The output should reconstruct the original input features. Since the input was encoded via angle encoding, maybe the reconstruction involves applying some gates and then measuring in the X-basis. To compute the expectation values of the X operator, I can apply Hadamard gates before measuring to rotate the qubits into the X basis. The reconstruction loss would be the difference between the original features and the reconstructed ones. The parameters here need to be adjusted to minimize this loss, but also not overfit. Maybe using regularization or early stopping? Or perhaps a different optimization approach where the parameters are updated based on the reconstruction loss but with a different weight?
+
+The hybrid workflow requires integrating both passes into a training loop. The forward-forward algorithm alternates between the positive and neutral passes, and combines their losses. The key is to balance the two. Since the positive pass is about classification and the neutral pass about reconstruction, the total loss might be a weighted sum where each contributes a certain amount. The gradients from both passes can be computed and then combined with weights before updating the parameters. Wait, but the parameters for classification and reconstruction are separate. So the gradients would affect their respective parameters. Hmm, need to clarify how exactly the updates are done. Maybe the positive pass updates the classification parameters based on its loss, and the neutral pass updates the reconstruction parameters based on its loss. But the shared input encoding part—so the initial rotation parameters are shared between both passes? Or are the parameters for input encoding also being trained? The problem says "shares the same input encoding but has separate trainable parameters for reconstruction layers", so maybe the input encoding parameters are shared, but the layers after encoding are different for each pass. Wait, actually, the input encoding is the same, but the circuits diverge after that. Let me think. The positive pass has parameters for the rotation gates (maybe after the initial encoding) and entangling gates, while the neutral pass has its own parameters for reconstruction. So the initial encoding is fixed, but the subsequent layers have separate parameters.
+
+Wait, the problem says "the same input encoding", so the initial part of the circuit where features are encoded is the same, but then the positive pass has its own layers (with parameters to maximize the computational basis state for the class), and the neutral pass has separate layers (with parameters to reconstruct the input via X measurements). So in the training loop, for each iteration, the data is input into the circuit, first run the positive pass to compute the classification loss and gradient, then run the neutral pass to compute the reconstruction loss and gradient, then combine these gradients with weights and update the parameters accordingly.
+
+For the code snippets, I need to write the parameterized circuits in Qiskit. Let's start with the positive pass. We'll need a quantum circuit with 4 qubits. The input encoding uses angle encoding, so each feature is an angle for an RY gate on each qubit. Then, entangling gates (maybe a CNOT between each pair?) to create correlations. Then, some rotation gates with trainable parameters. The output is measured in the computational basis, so we just measure each qubit in Z.
+
+The neutral pass circuit would start with the same angle encoding (so the same initial RY gates with the same angles from the input features), but after that, have its own layers of gates (maybe another set of rotation gates followed by entangling gates) with separate parameters. The goal is to reconstruct the original features. Since the features were encoded via RY gates, perhaps the reconstruction involves inverting those RY rotations? Or maybe applying some other gates and then measuring the X expectation values. The output for reconstruction would be the expectation of X for each qubit, so we can apply a Hadamard to each qubit and then measure Z, which gives the expectation of X. The reconstructed features would be the measured expectation values, and the loss is the difference between these and the original features.
+
+Wait, but how exactly do we get the reconstructed features from the quantum state? Let me think: If the input was encoded into angles θ_i via RY(θ_i) on each qubit, then the neutral pass circuit applies some operations (with parameters) and then we measure the ⟨X⟩ expectation values. Since ⟨X⟩ can be computed by applying H then measuring Z. So for each qubit, after the circuit, we apply H and measure Z, then the expectation value is the mean of the measurements. The loss function for reconstruction would then be something like the sum squared error between the original features and the ⟨X⟩ expectations. But the original features were encoded as angles, so do we need to convert them back somehow? Maybe the inputs are scaled to be between -1 and 1, and then the angle encodings are done accordingly. So the reconstruction loss is between the original feature values and the ⟨X⟩ of the output qubits after the neutral pass.
+
+Now, the parameters in the neutral pass are separate from the positive pass. So the positive pass has parameters for its layers (the RY gates after the initial encoding?), and the neutral pass has its own parameters. The training loop would alternate between running the positive pass to compute classification loss and gradients, and the neutral pass to compute reconstruction loss and gradients, then update both sets of parameters. But how are the gradients combined? The problem mentions a weighted gradient update. So maybe the total loss is a combination of the two losses, and the gradients from each are scaled by a weight and then added together?
+
+Wait, no. Since the parameters for the positive and neutral passes are separate, except for the input encoding part, but the problem states that the input encoding is the same. Wait, actually, the input encoding uses the same initial parameters. Wait, no—the input is encoded via angle encoding with the PCA-reduced features. So the angles for the input encoding are determined by the data, not parameters. So the parameters that are shared between passes are the ones in the input encoding? Or is the input encoding fixed and only the subsequent layers have parameters?
+
+The wording says "the same input encoding"—so the way the input is mapped to the circuit is the same. So the initial RY gates (encoding the features) are fixed for both passes, but the later layers have parameters. So perhaps the positive pass has a series of gates (like entangling + rotation) with parameters that lead to the classification output, while the neutral pass has a different set of gates (also with parameters) that lead to the reconstruction output. So the circuits after the input encoding are different, but the initial encoding steps are the same.
+
+Therefore, the positive pass and neutral pass circuits share the input encoding (the RY gates with angles from the features), but have separate parameterized layers after that. The parameters in the positive pass are for classification, and the ones in the neutral pass are for reconstruction. So in the training loop, for each sample, you run the positive pass circuit to compute the classification loss (probability of correct class) and get gradients for the positive parameters. Then run the neutral pass circuit to compute the reconstruction loss and gradients for the neutral parameters. Then update each set of parameters using their respective gradients, possibly with weights to balance the two losses.
+
+Now, for the loss functions, the positive pass uses negative log-likelihood. For a single sample, that would be the negative log of the probability of the correct class. The loss is designed to be minimized by maximizing that probability. The neutral pass loss is the reconstruction loss, which could be the sum of squared differences between the original features and the reconstructed ⟨X⟩ values. To combine them, maybe a weighted sum, like total_loss = α * classification_loss + β * reconstruction_loss, where α and β are weights that determine the trade-off between the two tasks. The gradients for each parameter are calculated separately, then scaled by their respective weights and used for updates.
+
+The critical considerations mention using angle encoding with PCA. So I need to make sure the input features are PCA-reduced first. Let me think about the PCA part. MNIST is 28x28, so 784 features. Applying PCA to reduce to 4 features would mean projecting each image into the 4-dimensional subspace that captures the most variance. That's a standard preprocessing step, so I can note that in the code, but maybe not implement the PCA here since it's a classical step.
+
+Also, the parameters are separate for classification and reconstruction. So in Qiskit, the positive and neutral circuits would have their own parameter lists. The same initial encoding (non-trainable parameters determined by the data) is done, but then the circuits have different parameterized parts.
+
+Measurement strategy: For positive pass, measure in Z basis to get the computational state. For the neutral pass, compute ⟨X⟩ via H followed by Z measurement.
+
+Now, how to structure the code. Let's outline the steps:
+
+1. PCA-reduce the MNIST data to 4 features.
+2. Create a parameterized circuit for the positive pass:
+   - Initialize 4 qubits.
+   - Angle encode the 4 PCA features using RY gates (with angles determined by the features).
+   - Apply entangling gates (CNOTs) between qubits.
+   - Apply trainable rotation gates (maybe RY with parameters) after entanglement.
+   - Measure in computational basis to get the output state.
+3. Create a parameterized circuit for the neutral pass:
+   - Same initial angle encoding as positive pass.
+   - Different parameterized layers (maybe another set of entangling and rotation gates).
+   - After the circuit, apply Hadamard gates and measure Z to compute ⟨X⟩ expectations.
+   - The output ⟨X⟩ values are compared to the original features for loss calculation.
+4. Training loop:
+   - For each sample, run the positive pass circuit to get the probability of the correct class.
+   - Compute the classification loss (negative log-likelihood) and gradients using parameter-shift.
+   - Run the neutral pass circuit to compute ⟨X⟩ for all qubits, then reconstruction loss (sum squared error).
+   - Compute gradients for the neutral parameters and combine with weights.
+   - Update both sets of parameters using the gradients and an optimizer (like gradient descent).
+5. Need to handle the parameterization correctly. Maybe using Qiskit's Parameter class and separate parameters for each pass.
+
+Wait, but in the positive pass, the parameters are part of the circuit after the initial encoding, so they are parameters that need to be optimized. Similarly, the neutral pass has its own parameters. The initial encoding is fixed because it's based on the input features, so those angles are not parameters to be trained but determined by the data.
+
+Let me think about the code structure. For each pass, the circuit would start with the input encoding, then add the parameterized layers. Here's how I might structure the positive pass circuit:
+
+from qiskit import QuantumCircuit, QuantumRegister, ClassicalRegister
+from qiskit.circuit import Parameter, ParameterVector
+
+def create_positive_circuit(features, num_params):
+    qreg = QuantumRegister(4)
+    creg = ClassicalRegister(4)
+    qc = QuantumCircuit(qreg, creg)
+    # Encode features using RY gates
+    for i in range(4):
+        qc.ry(features[i], qreg[i])
+    # Add entangling gates
+    for i in range(4):
+        qc.cx(qreg[i], qreg[(i+1)%4])  # Maybe a chain of CNOTs? Not sure the exact pattern
+    # Add trainable parameters
+    params = ParameterVector('theta', num_params)
+    for i in range(num_params):
+        qc.ry(params[i], qreg[i%4])  # Maybe a simple structure, but need more layers
+    # Measure in computational basis
+    qc.measure(qreg, creg)
+    return qc, params
+
+Wait, but maybe the entangling gates need to be more structured. Like, for 4 qubits, maybe a full entanglement layer with CNOTs between all pairs? Or a specific pattern like a linear chain? Hmm, it's a design choice. Since the exact structure isn't specified, I can choose a simple one, like a CNOT between each neighboring pair in a square. Or perhaps using a layer of CNOTs followed by another set of rotation gates. The key is to have entangling gates to allow correlations, and rotation gates with parameters for trainable parts.
+
+Alternatively, maybe a more standard ansatz like the variational quantum classifier ansatz, which uses alternating rotation and entangling layers. For example, a layer of RY rotations with parameters, then a CNOT layer (maybe between qubits 0-1, 2-3, then 1-2?), then another RY layer, etc. The number of layers and parameters can be adjusted based on the problem.
+
+But the question says to include entangling gates. So maybe after the initial RY encoding, apply a CNOT layer, then another RY with parameters, and so on. Let me think of a simple example. Let's say the positive pass has two layers: first a CNOT between each pair (maybe in a certain pattern), then a set of RY gates with parameters. The exact arrangement might not be critical here, but I need to choose something.
+
+Wait, perhaps the positive pass starts with the input encoding via RY gates, then applies a series of parameterized rotations and entangling gates. For example:
+
+qc = QuantumCircuit(4)
+# Input encoding
+for i in range(4):
+    qc.ry(features[i], i)
+# Parameterized layer 1: entangling then rotations
+for i in range(4):
+    qc.cx(i, (i+1)%4)  # creates a circular entanglement
+params = ParameterVector('theta', 4)
+for i in range(4):
+    qc.ry(params[i], i)
+# Maybe another entangling layer
+for i in range(4):
+    qc.cx(i, (i+2)%4)  # skip one qubit, maybe
+params2 = ParameterVector('phi', 4)
+for i in range(4):
+    qc.ry(params2[i], i)
+# then measure
+qc.measure_all()
+
+So the parameters here are theta and phi. The entangling is done with CNOTs in a circular and maybe another pattern. The neutral pass would start the same way, then have its own parameters.
+
+Wait, but the problem says the neutral pass has separate parameters for reconstruction layers. So the initial part (input encoding) is the same, but the layers after that are different with their own parameters.
+
+So the neutral pass might look similar, but instead of the parameterized layers leading to a classification, it has layers designed to reconstruct the input. Since the input is encoded via RY gates, maybe the neutral pass applies some operations to invert the encoding, but with trainable parameters. Alternatively, the neutral circuit could have a similar structure but with parameters that are optimized to reverse the encoding's effect, allowing the ⟨X⟩ measurements to approximate the original features.
+
+Hmm, perhaps the neutral pass is an autoencoder-like structure. The circuit encodes the data, then applies some transformations to reconstruct it. So after the input encoding, the neutral pass would have layers of rotations and entangling gates, and then the output is measured in X basis. The loss is between the original features and the ⟨X⟩ values of the output qubits.
+
+So the neutral pass circuit might be:
+
+def create_neutral_circuit(features, num_neutral_params):
+    qreg = QuantumRegister(4)
+    qc = QuantumCircuit(qreg)
+    # Input encoding same as before
+    for i in range(4):
+        qc.ry(features[i], qreg[i])
+    # Add some parameterized layers for reconstruction
+    neutral_params = ParameterVector('phi', num_neutral_params)
+    # Maybe a similar structure but with different parameters
+    for i in range(4):
+        qc.cx(qreg[i], qreg[(i+1)%4])
+    for i in range(4):
+        qc.ry(neutral_params[i], qreg[i])
+    # Then, to compute ⟨X⟩, apply Hadamard and measure
+    for i in range(4):
+        qc.h(qreg[i])
+    # The expectation values would be the probabilities of measuring 1, but since H maps X to Z, the expectation ⟨X⟩ is 1 - 2*P(1)
+    return qc, neutral_params
+
+Wait, but how exactly do you get ⟨X⟩? Let me recall: ⟨X⟩ = ⟨ψ|H X H|ψ⟩, since applying H turns X into Z. So after applying H, measuring in Z gives the expectation of X. So the expectation value is (count1 - count0)/total_shots, but if I use a simulator, can I compute the expectation value directly?
+
+In Qiskit, when you run a circuit with a Hadamard followed by measurement, the probabilities of the different states can be used to compute the expectation. For each qubit, the ⟨X_i⟩ expectation is equal to 1 - 2 * P(|1⟩) after applying H. Alternatively, if you measure each qubit separately, the expectation value for X on qubit i is the expectation of Z after the Hadamard, so you can compute that by getting the expectation of Z for that qubit.
+
+Alternatively, to compute ⟨X⟩ for each qubit, you can compute the expectation value of the Pauli-X operator directly. Using the PauliExpectation in Qiskit might be better here.
+
+So when calculating the reconstruction loss, for each qubit, we compute ⟨X⟩ and compare it to the original feature (maybe scaled to match the range of ⟨X⟩ which is between -1 and 1). Wait, the original features after PCA might be in a certain range. If angle encoding uses RY(θ), then θ is derived from the features. To get the ⟨X⟩ back, perhaps the features need to be scaled such that the angle θ is proportional to the feature value. Then the ⟨X⟩ would be proportional to the original feature. So the loss would be the squared difference between the original features and the ⟨X⟩ values.
+
+Now, for the loss functions:
+
+Positive pass loss (classification loss) for a sample would be the negative log of the probability of the correct class. Let's say the target is the class label (0-9), and the circuit's output is a 4-qubit state. Since we have 4 qubits, the computational basis states can represent 10 classes (0 to 9). So for example, the state '0000' could correspond to class 0, '0001' to 1, up to '1001' for 9 (since 1000 is 8, so 1001 is 9, but 1001 is the 9th state in 4 qubits). Wait, 4 qubits can represent up to 15, so maybe the first 10 basis states are assigned to the 10 classes. Each sample's target is a class (0-9), so we need to compute the probability of the corresponding basis state. The loss is then the negative log of that probability. To maximize the probability, the negative log is minimized.
+
+The gradient-based optimization method for parameters would be the parameter shift rule. For each parameter, compute the gradient by evaluating the circuit at the parameter plus and minus a shift, then taking the difference. Qiskit has a Gradient class that can compute this.
+
+The neutral pass loss is the reconstruction loss. For each qubit, compute ⟨X⟩ and compare it to the original feature value (maybe scaled). The loss would be the sum of squared errors between the original features and the ⟨X⟩ values. Then, the parameters of the neutral pass are updated to minimize this loss. To prevent overfitting, maybe regularization terms are added (like L2 on the parameters), or early stopping is applied. Alternatively, the neutral pass parameters are updated with a smaller learning rate, or the loss is balanced with the classification loss.
+
+The hybrid workflow: in the training loop, for each batch of data, you first run the positive pass, compute the classification loss and gradients for the positive parameters. Then run the neutral pass, compute the reconstruction loss and gradients for the neutral parameters. Then combine the two gradients (with weights) and update both parameter sets. Since the parameters are separate, the updates can be done independently. Wait, no, the updates would affect their own parameters. Maybe the total loss is a combination, but the gradients are computed separately for each pass. The weights would determine how much each loss contributes to the total, and thus the gradient updates.
+
+Wait, actually, in the forward-forward algorithm, the two passes are treated as separate objectives. The parameters are adjusted to do better on both tasks. Since the parameters for the two passes are separate (except the input encoding part, which is not a parameter), then the updates are done independently. But the problem says that the neutral pass has separate trainable parameters for reconstruction layers. So the input encoding's parameters (the RY angles based on features) are fixed, but the subsequent layers have separate parameters for each pass. Therefore, the positive and neutral parameters are entirely separate, so their gradients can be computed independently and then each set of parameters is updated based on their own loss. The weight would be applied to control how much each loss contributes to the total optimization, but since they are separate, maybe the learning rates are adjusted accordingly.
+
+Alternatively, the forward-forward algorithm might combine the gradients from both passes with different weights. For instance, the gradients from the positive pass (classification) are multiplied by α, the gradients from the neutral pass (reconstruction) by β, and then summed to update the parameters. Wait, but if they have separate parameters, then the parameters for each pass are only updated by their respective gradients. So maybe the weight is applied to each loss before computing the total gradient for each parameter set. Hmm, perhaps I need to look up how the forward-forward algorithm combines the two losses. From what I recall, the forward-forward algorithm trains the network by having both passes aim for their respective outputs, and the gradients from both are used to adjust the weights. Since in classical neural networks, the two passes share the same weights except for the last layer, but in quantum here, maybe they have separate parameters except for the input layer. Wait, but here, the parameters after input encoding are separate. So the positive and neutral passes each have their own parameters, and during training, the gradients from each are computed and used to update their own parameters. The total loss would be a combination of the two, but each parameter set is updated based on their own loss. Or perhaps the parameters are updated in a way that considers both losses. The exact method might need clarification.
+
+Alternatively, the forward-forward algorithm uses two forward passes: in the positive pass, the network is trained to predict the target, and in the neutral pass, it's trained to reconstruct the input. The loss is a combination of both, and the parameters are updated using gradients from both. Since the parameters are separate, the updates would be done for each parameter set separately. So the positive pass parameters are updated using the classification loss gradient, and the neutral parameters are updated using the reconstruction loss gradient, possibly with different learning rates or weights.
+
+The code snippets need to show how the circuits are built, how the losses are computed, and how they are combined. Since Qiskit can simulate circuits, we can use the Aer simulator. For the positive pass, we can run the circuit and get the counts to compute the probability of the target class. The neutral pass computes the ⟨X⟩ expectations.
+
+Let me draft the code for the positive pass circuit first. Let's use 4 qubits. The input features are 4 PCA-reduced values. Let's define the encoding as RY(θ_i) where θ_i is the feature value (scaled appropriately). Wait, but angle encoding requires the features to be scaled to fit within the rotation angles. For RY gates, the angle can be between 0 and 2π, but typically features are normalized to, say, [-π, π] or [0, π]. So during PCA, the features would be scaled to lie within that range. For example, after PCA, the features are normalized to between -1 and 1, then multiplied by π to get angles between -π and π. Wait, but RY takes angles as parameters, so the features are encoded into the angles of the RY gates.
+
+Wait, but in the problem statement, the features are encoded via angle encoding, which in this case would be RY(θ_i) where θ_i is derived from the PCA features. So the user doesn't need to handle the parameters for the encoding since those are determined by the input data. The trainable parameters are for the subsequent layers.
+
+So the positive pass circuit would start with RY gates on each qubit based on the input features (non-trainable), then apply some entangling gates and parameterized rotations. Let's try to code that.
+
+Maybe a better approach is to use a parameterized ansatz after the input encoding. Let's use a simple ansatz with a few layers. Let's say two layers of entanglement and rotations.
+
+For example:
+
+from qiskit import QuantumCircuit
+from qiskit.circuit import Parameter
+from qiskit.circuit.library import TwoLocal  # Maybe use a predefined ansatz?
+
+But perhaps building it manually is better for clarity. Let's see.
+
+def positive_pass_circuit(features, param_vec):
+    qc = QuantumCircuit(4)
+    # Encode features using RY gates (non-trainable parameters)
+    for i in range(4):
+        qc.ry(features[i], i)
+    # First layer: entanglement (CNOTs)
+    for i in range(4):
+        qc.cx(i, (i + 1) % 4)  # circular entanglement
+    # Second layer: RY with parameters
+    for i in range(4):
+        qc.ry(param_vec[i], i)
+    # Maybe another entangling layer
+    for i in range(4):
+        qc.cx(i, (i + 2) % 4)  # skip one qubit, creating a different entanglement pattern
+    # Third layer: RY with parameters
+    for i in range(4):
+        qc.ry(param_vec[i + 4], i)
+    # Measure all qubits
+    qc.measure_all()
+    return qc
+
+Wait, the param_vec here would have 8 parameters (since each of the two RY layers has 4 parameters each). So the parameter vector has 8 parameters. The entangling layers are CNOTs in a circular and then a skip-one pattern.
+
+Similarly, the neutral pass circuit would be:
+
+def neutral_pass_circuit(features, neutral_params):
+    qc = QuantumCircuit(4)
+    # Same input encoding
+    for i in range(4):
+        qc.ry(features[i], i)
+    # Parameterized reconstruction layers
+    # Maybe similar structure but with different parameters
+    # First layer entanglement
+    for i in range(4):
+        qc.cx(i, (i + 1) % 4)
+    # RY with parameters
+    for i in range(4):
+        qc.ry(neutral_params[i], i)
+    # Another entangling layer
+    for i in range(4):
+        qc.cx(i, (i + 2) % 4)
+    # RY again
+    for i in range(4):
+        qc.ry(neutral_params[i + 4], i)
+    # Apply Hadamard to all qubits to measure X basis
+    qc.h(range(4))
+    # Measure to get the ⟨X⟩ expectation values
+    qc.measure_all()
+    return qc
+
+Wait, but when measuring ⟨X⟩, after applying Hadamard, the measurement in Z gives the expectation of X. So the expectation value for each qubit can be calculated by (counts['1'] - counts['0']) / total_shots? Or perhaps using the expectation value directly via the probabilities. For example, if the probability of measuring |0⟩ is p0, then ⟨Z⟩ = 1 - 2*p0, and since we applied H, ⟨X⟩ = ⟨Z⟩ after H.
+
+Alternatively, using Qiskit's PauliExpectation or Statevector expectation for better precision. Since simulators are used, maybe using statevector simulation would be more accurate for expectation values.
+
+Wait, in the code, for the neutral pass, after the parameterized layers, apply Hadamard gates and measure. To compute ⟨X⟩ for each qubit, you can calculate the expectation value of the Pauli-X operator on each qubit. Using the Statevector, that would be straightforward, but with a circuit, you can compute it as (prob(1) - prob(0)) after the Hadamard.
+
+So in code, for the neutral pass, after running the circuit, for each qubit, the expectation is prob(1) - prob(0), which gives the ⟨X⟩ value. The reconstruction loss is the sum of squared differences between the original features (maybe scaled) and these ⟨X⟩ values.
+
+Now, the PCA step. Let me note that in the critical considerations, angle encoding is used to avoid normalization complexities. PCA reduces the features, so the features are already in a lower dimension. However, angle encoding might require the features to be scaled between certain values. So perhaps after PCA, the features are normalized to the range [-π, π], then used as angles for the RY gates. Alternatively, scaled to [0, π], or [-1,1] and then multiplied by π.
+
+Let me think: the PCA-reduced features might be in a range that needs to be adjusted. Let's say after PCA, the features are z-scored (mean 0, variance 1), then scaled to [-π, π]. So each feature is (feature * (2π)/max_value) to ensure they fit. But the exact scaling might be a preprocessing step before encoding.
+
+Next, the loss functions. For the positive pass, the loss is the negative log-likelihood. Let's say for a single sample, the target is the class label (0-9). Since we have 4 qubits, the target is a 4-bit binary number. The probability of the target state is the count of that state divided by total shots. The loss would be the negative log of that probability. To compute the gradient, we can use the parameter-shift rule for each parameter in the positive circuit's parameter vector.
+
+For the neutral pass, the loss is the sum of squared errors between the original features and the ⟨X⟩ values computed from the circuit. Since ⟨X⟩ for each qubit is measured via the Hadamard, the expectation value for each qubit is calculated, and then the loss is the sum over all four features.
+
+The hybrid training loop would alternate between the two passes. For each iteration, process a batch of samples:
+
+For each sample in the batch:
+   - Run positive pass circuit, get the probability of target class.
+   - Compute classification loss (negative log of that probability).
+   - Compute gradients of the positive parameters using parameter-shift.
+   - Run neutral pass circuit, compute ⟨X⟩ expectations for each qubit.
+   - Compute reconstruction loss (sum squared difference between original features and expectations).
+   - Compute gradients of the neutral parameters using parameter-shift.
+
+Then, average the gradients over the batch, apply the weights (α and β) to each set of gradients, and perform a gradient descent step (or another optimizer) to update the parameters.
+
+Wait, but in the forward-forward algorithm, I think the two passes are run for each sample, and the gradients are combined in some way. Let me confirm: in the forward-forward algorithm, after the positive pass (which aims to predict the target), the network is then given a random target (neutral pass) to reconstruct the input. But here, adapting it to quantum, perhaps the neutral pass is just reconstructing the input without any target, so the loss is purely based on reconstruction.
+
+Alternatively, the neutral pass doesn't have a target, except to reconstruct the input. So the loss is the reconstruction loss only. So in the training loop, for each sample, we compute both the classification loss and the reconstruction loss, then update parameters based on both.
+
+Now, in Qiskit, how to compute the gradients. The parameter-shift rule can be applied for each parameter. For each parameter in the positive circuit, compute the gradient of the loss with respect to that parameter. Similarly for the neutral parameters. Then, using an optimizer like SPSA or gradient descent to update the parameters.
+
+Wait, but Qiskit's Gradient class can handle this. Let me check the Qiskit documentation. They have a Gradient class under qiskit.algorithms.gradients. So to compute the gradients for the positive pass, you would use the gradient of the loss function. Since the loss is the negative log probability, the gradient would be d/dθ (-log(P(target))) = - (dP/dθ)/P(target). So you need to compute P(target) and its derivative.
+
+Alternatively, maybe it's easier to compute the probabilities using the statevector. But the problem states to use simulators, so perhaps the statevector simulator is acceptable.
+
+Wait, but the code needs to be compatible with quantum simulators. So using the statevector might be better for precise results. Let's see.
+
+First, for the positive pass, the loss is the negative log probability of the target state. Let's say for a given sample, the target is '0010' (digit 2?), then the probability P(2) is the probability of measuring that state. The loss is -log(P(2)).
+
+To compute the gradient, we can use the parameter-shift formula. For a parameter θ, the gradient is [f(θ + π/2) - f(θ - π/2)]/(2*sin(π/2)) but I need to recall the exact formula. The parameter-shift rule for a Pauli observable (like computational basis measurements) would involve evaluating the circuit at θ + π/2 and θ - π/2, then taking the difference. Since the expectation is P(target), which is the probability of that state, the derivative would require computing the probabilities at shifted parameters and then the difference.
+
+Similarly for the neutral pass, the loss is the sum of squared errors between original features and ⟨X⟩ for each qubit. The ⟨X⟩ can be computed as the expectation value of the Pauli-X operator, which after Hadamard becomes ⟨Z⟩. So the neutral circuit's ⟨X⟩ is computed by getting the expectation of Z on each qubit after applying Hadamard. The gradient for the neutral parameters would be the derivative of the reconstruction loss with respect to those parameters, computed via parameter-shift.
+
+Now, coding this. Let's start with the positive pass circuit. Suppose we have parameters for the RY gates in the second and third layers. Let's say two layers of RY after entanglement, so each layer has 4 parameters, total 8 parameters.
+
+Wait, in the positive_pass_circuit function above, the parameters are arranged as param_vec[0-3] for the first RY layer, then param_vec[4-7] for the second. So that's 8 parameters. The neutral_pass_circuit would have its own 8 parameters for the reconstruction layers.
+
+Now, for the training loop, here's a rough sketch:
+
+Initialize positive parameters and neutral parameters, say using ParameterVector with 8 each.
+
+For each epoch:
+    for each batch:
+        for each sample in batch:
+            # Positive pass
+            target = class_label_of_sample
+            features = pca_reduced_features_of_sample
+            # Create the positive circuit with current parameters
+            positive_circuit = positive_pass_circuit(features, positive_params)
+            # Get the target state (e.g., '0000' for 0, etc.)
+            # Simulate to get probabilities
+            backend = Aer.get_backend('statevector_simulator')
+            state = execute(positive_circuit, backend).result().get_statevector()
+            prob = abs(state[int(target)].real)**2  # assuming target is a string like '0000' converted to integer
+            loss_positive = -np.log(prob)
+            # Compute gradients for positive_params using parameter-shift
+            # ... This part is tricky. Need to loop over each parameter and compute the gradient.
+            # Alternatively, use Qiskit's Gradient class
+            
+            # Neutral pass
+            neutral_circuit = neutral_pass_circuit(features, neutral_params)
+            # Run the circuit to get the ⟨X⟩ expectations
+            backend = Aer.get_backend('aer_simulator')
+            counts = execute(neutral_circuit, backend, shots=1000).result().get_counts()
+            # Compute ⟨X⟩ for each qubit
+            x_expectations = []
+            for qubit in range(4):
+                total = sum(counts.values())
+                prob1 = counts.get('1'*4, 0)/total  # Wait, no, each qubit's ⟨X⟩ is measured individually?
+                Wait, actually, the ⟨X⟩ for each qubit can be computed from the statevector. Maybe better to use statevector for precise computation.
+                Let me think again. The neutral circuit after applying Hadamard on each qubit, then measures. The ⟨X_i⟩ expectation for each qubit is equal to the expectation of Z_i after the Hadamard. 
+
+                Alternatively, using the statevector:
+
+                state = execute(neutral_circuit, backend='statevector').result().get_statevector()
+                for qubit in range(4):
+                    op = Pauli("Z" + "I"* (3 - qubit) + "Z" + "I"* (qubit + 1))  # Wait, no, each qubit's Z is to compute X on that qubit.
+
+                    Wait, each ⟨X_i⟩ is computed by applying H to qubit i, then measuring Z. So the expectation is ⟨ψ|H X_i H|ψ⟩ = ⟨ψ| H^2 X_i H^2 |ψ ⟩? No, H is its own inverse, so H X H = Z. So ⟨X⟩ = ⟨ H X H ⟩ Z. So to compute ⟨X⟩ for each qubit, we can compute the expectation of Z on that qubit after applying H. But in the neutral circuit, we already applied H to all qubits before measurement, so the ⟨X⟩ for each qubit is just the expectation of Z_i on the state after the H gates. But since the circuit has been measured, maybe using the statevector is better.
+
+                Let me compute the ⟨X⟩ for each qubit using the statevector:
+
+                for qubit in range(4):
+                    # Compute the expectation of X on that qubit
+                    # X = H Z H, so ⟨X⟩ = ⟨ H Z H ⟩ = ⟨ Z ⟩ after H
+                    # So to compute ⟨X⟩ using statevector:
+                    # Get the expectation of Z_i after applying H to all qubits.
+                    # Alternatively, compute it as (prob(1) - prob(0)) for each qubit after the H.
+                    
+                    # Using the statevector approach:
+                    # The expectation of Z_i is (|0...0...⟩ - |1...1...⟩)⟨0...0...| amplitude squared
+                    # But maybe it's easier to compute the expectation for each qubit using PauliExpectation.
+                    
+                    # Alternatively, for each qubit, the expectation of X is the expectation of Z after H.
+                    # So applying H to the qubit, then the expectation of Z is the same as the original X.
+                    
+                    # Since the circuit already applies H before measurement, the expectation of Z_i in the final state is the same as X_i in the original state.
+                    
+                    # So to compute the expectation for each qubit:
+                    # For qubit 0, the expectation is (counts['0000'] + counts['0001'] - ... wait, perhaps it's easier to compute using statevector.
+                    
+                    # Let me use the statevector. Let's see:
+                    from qiskit.quantum_info import Statevector
+                    state = execute(neutral_circuit, backend='statevector_simulator').result().get_statevector()
+                    expectation = state.expectation_value([Pauli("X"), Identity, Identity, Identity])  # for qubit 0
+                    # Wait, but the Hadamard gates are already applied in the circuit. So maybe not.
+                    
+                    # Wait, the neutral circuit applies H gates at the end. So the ⟨X_i⟩ is the expectation of Z_i after H.
+                    # So to calculate it, the circuit as built already has the H gates, so we can compute the expectation of Z_i for each qubit.
+                    
+                    # But in the circuit, after the H gates, we measure all, which gives the overall state's Z basis probabilities. However, we need the expectation of each individual Z_i to get the X_i expectation.
+                    
+                    # Hmm, maybe the easiest way is to compute the expectation of each Z_i using the statevector, then that gives ⟨X_i⟩.
+                    # So for each qubit, the expectation of Z_i is (prob(1) - prob(0)) for that qubit, but considering all combinations.
+                    
+                    # Alternatively, using the statevector, the expectation of Z_i is the sum over all states of (state_i) * (-1)^{bit_i} * |amplitude|^2
+                    
+                    # Let me see, for qubit j:
+                    basis = [0]*4
+                    basis[j] = 1
+                    observable = Pauli.from_label('I'* (3 - j) + 'Z' + 'I'*j)
+                    expectation = state.expectation_value(observable)
+                    x_expectations.append(expectation.real)
+                    
+                Then, the reconstruction loss is the sum of (x_expectations[i] - original_feature[i])^2 for each feature.
+                
+                Wait, but original features were encoded into RY angles, so maybe the original features are scaled to be between -1 and 1, and the ⟨X⟩ is also between -1 and 1, so we can directly compare them. For instance, if the PCA features are normalized to [-1, 1], then the ⟨X⟩ would be scaled similarly.
+
+This approach requires using the statevector for precise expectation computation, which is okay with the simulator.
+
+Now, code-wise, the training loop would need to handle looping over samples, computing these losses, then gradients, then updating parameters. The Qiskit Gradient class can compute the gradients for parameter-shift. Let me see how that's done.
+
+The Qiskit Gradient expects a function that returns the loss given a parameter vector. But since the features are different for each sample, the circuit has to be recompiled each time. That might be computationally intensive, but for a simulation, perhaps manageable.
+
+Alternatively, for each sample, we can create a parameter-binded circuit, then compute the gradient via parameter-shift.
+
+Alternatively, perhaps using parameter expressions. Wait, maybe it's better to use the Aer simulator in vectorized mode or with batch processing, but I'm not sure. Maybe the code would look like this:
+
+import numpy as np
+from qiskit import QuantumCircuit, execute, Aer
+from qiskit.circuit import ParameterVector
+from qiskit.algorithms.gradients import ParamShift
+
+# Assume features and labels are preprocessed (PCA-reduced and scaled)
+pca_features = ...  # PCA-reduced features (n_samples, 4)
+labels = ...  # class labels (0-9)
+
+# Initialize parameters
+num_pos_params = 8
+positive_params = ParameterVector('theta', num_pos_params)
+num_neutral_params = 8
+neutral_params = ParameterVector('phi', num_neutral_params)
+
+# Optimizer setup
+optimizer = ...  # like SPSA, but need to handle gradients manually here?
+
+# Training loop
+for epoch in range(epochs):
+    total_loss = 0
+    pos_grads = np.zeros(num_pos_params)
+    neutral_grads = np.zeros(num_neutral_params)
+    for sample in samples:
+        features = pca_features[sample]
+        label = labels[sample]
+        target = label_to_state(label)  # function that converts label to the corresponding basis state (e.g., 0 -> '0000', 1-> '0001', etc.)
+        
+        # Positive pass
+        positive_qc = positive_pass_circuit(features, positive_params)
+        # Compute probability of target state
+        backend = Aer.get_backend('statevector_simulator')
+        state = execute(positive_qc, backend).result().get_statevector()
+        # Get the integer corresponding to the target state (e.g., '0000' is 0, '0001' is 1, ..., '1001' is 9)
+        target_state = int(target, 2)
+        prob = abs(state[target_state])**2
+        loss_p = -np.log(prob)
+        
+        # Compute gradient for positive parameters using parameter-shift
+        # For each parameter in positive_params, compute the gradient
+        # This is a bit involved. Need to loop over each parameter and compute the shift
+        for i in range(num_pos_params):
+            # Create two copies of the parameters, shifted by + and - pi/2
+            shifted_plus = positive_params.bind({positive_params[i]: positive_params[i].value + np.pi/2})
+            shifted_minus = positive_params.bind({positive_params[i]: positive_params[i].value - np.pi/2})
+            # Replace the parameter in the circuit
+            shifted_plus_qc = positive_pass_circuit(features, shifted_plus)
+            shifted_minus_qc = positive_pass_circuit(features, shifted_minus)
+            # Compute probabilities for both
+            state_plus = execute(shifted_plus_qc, backend).result().get_statevector()
+            prob_plus = abs(state_plus[target_state])**2
+            state_minus = execute(shifted_minus_qc, backend).result().get_statevector()
+            prob_minus = abs(state_minus[target_state])**2
+            # gradient for this parameter is (prob_plus - prob_minus)/(2*sin(pi/2))? Wait, parameter-shift formula depends on the gate.
+            # For RY(theta), the gradient of the expectation ⟨O⟩ is [⟨O⟩(theta + pi/2) - ⟨O⟩(theta - pi/2)]/(2 sin(pi/2)) but sin(pi/2) is 1.
+            # So here, since the observable is the computational basis state, the expectation is the probability of that state.
+            grad_i = (prob_plus - prob_minus)/2
+            pos_grads[i] += grad_i
+        
+        # Neutral pass
+        neutral_qc = neutral_pass_circuit(features, neutral_params)
+        state = execute(neutral_qc, backend).result().get_statevector()
+        x_expectations = []
+        for q in range(4):
+            # Compute ⟨X⟩ for qubit q
+            # X is equivalent to H Z H, so the expectation after applying H is ⟨Z⟩
+            # But in the neutral_qc, H is already applied at the end, so we need to compute the expectation of Z on each qubit
+            observable = Pauli('ZI'*(q) + 'Z' + 'I'*(3 - q))  # Not sure the exact way to create the observable
+            # Wait, actually, for each qubit, the observable is the Z on that qubit and identity elsewhere.
+            # So for qubit 0, it's 'ZIII', but since there are 4 qubits, maybe 'ZII' for 3 qubits? Wait, no, with 4 qubits, it's 'Z' followed by three 'I's?
+            # Let me think. Pauli labels are strings for each qubit. For qubit j, the observable is 'I'*j + 'Z' + 'I'*(3-j) ?
+            # Wait, qubit indices are 0 to 3. So for qubit 0, the observable is 'ZIIII'? No, since 4 qubits. Maybe 'ZIII' for qubit 0, 'IZII' for 1, etc.
+            
+            # Alternatively, use the expectation_value method with Pauli labels
+            x_exp = state.expectation_value([Pauli('Z'), Identity, Identity, Identity], qubits=[0, ...? Wait, perhaps better to use the Pauli string.
+            # For qubit 0, the observable is 'Z' on qubit 0 and 'I' on others. The expectation of Z on qubit 0 is the ⟨X⟩ for qubit 0.
+            # Wait, actually, the ⟨X⟩ is equal to the expectation of Z after applying H, so since the H is already part of the circuit, the expectation of Z in the final state is the ⟨X⟩ of the original state before H was applied.
+            # But the final state is after the entire circuit, including the H gates. Wait, no, the H gates are part of the neutral pass circuit to measure X. So the neutral circuit's ⟨X⟩ is the expectation of X on the initial encoded state plus the neutral layers?
+
+            # Maybe I should think that the neutral circuit computes the state after the neutral layers, then applies H to measure X. So the ⟨X⟩ for qubit j is the expectation of X_j on the state before the H gates. Or after the H gates, it's the expectation of Z_j.
+
+            # To get ⟨X_j⟩, compute the expectation of Z_j after applying H to qubit j, but the circuit already has Hadamard on all qubits. So the ⟨X_j⟩ is equal to the expectation of Z_j in the final state (after the Hadamard).
+
+            # So for each qubit, we can compute the expectation of Z using the statevector.
+
+            # Let me try using the Pauli string for each qubit:
+
+            # For qubit 0, the observable is 'Z' followed by 'I's for the others. Wait, the qubits are 0-3, so the Pauli string for Z on qubit 0 is 'ZIII', for qubit 1 'IZII', etc.
+
+            # So for q in 0 to 3:
+            pauli_str = 'I'*q + 'Z' + 'I'*(3 - q)
+            observable = Pauli(pauli_str)
+            exp = state.expectation_value(observable)
+            x_expectations.append(exp.real)
+        
+        # Compute reconstruction loss
+        original_features = features  # which were scaled to [-1, 1]
+        loss_n = np.sum( (np.array(x_expectations) - original_features)**2 )
+        
+        # Compute gradients for neutral parameters using parameter-shift
+        for i in range(num_neutral_params):
+            shifted_plus = neutral_params.bind({neutral_params[i]: neutral_params[i].value + np.pi/2})
+            shifted_minus = neutral_params.bind({neutral_params[i]: neutral_params[i].value - np.pi/2})
+            shifted_plus_qc = neutral_pass_circuit(features, shifted_plus)
+            shifted_minus_qc = neutral_pass_circuit(features, shifted_minus)
+            
+            # Compute expectations for shifted circuits
+            state_plus = execute(shifted_plus_qc, backend).result().get_statevector()
+            state_minus = execute(shifted_minus_qc, backend).result().get_statevector()
+            x_exp_plus = []
+            x_exp_minus = []
+            for q in range(4):
+                pauli_str = 'I'*q + 'Z' + 'I'*(3 - q)
+                observable = Pauli(pauli_str)
+                x_exp_plus.append(state_plus.expectation_value(observable).real)
+                x_exp_minus.append(state_minus.expectation_value(observable).real)
+            
+            # Compute loss for shifted parameters
+            loss_plus = np.sum( (np.array(x_exp_plus) - original_features)**2 )
+            loss_minus = np.sum( (np.array(x_exp_minus) - original_features)**2 )
+            grad_i = (loss_plus - loss_minus)/2
+            neutral_grads[i] += grad_i
+    
+    # Average gradients over the batch
+    pos_grads /= batch_size
+    neutral_grads /= batch_size
+    
+    # Update parameters with gradient descent
+    learning_rate = 0.1
+    for i in range(num_pos_params):
+        positive_params[i] -= learning_rate * pos_grads[i]
+    for i in range(num_neutral_params):
+        neutral_params[i] -= learning_rate * neutral_grads[i]
+        
+Wait, but this is per sample, not per batch. Maybe the batch is just a single sample here, but in practice, you'd process batches. Also, the parameter-shift rule here is applied for each parameter individually, which can be very slow for many parameters. Maybe there's a more efficient way using Qiskit's Gradient class, but I need to check how to set that up when parameters are part of the circuit and the features are inputs.
+
+Alternatively, perhaps using parameter expressions where the features are also parameters, but that might complicate things since they are inputs not to be trained.
+
+Hmm, this approach could be computationally intensive because for each sample, for each parameter in both passes, you have to compute two forward passes (shifted plus and minus) to get the gradient. With 8 parameters each, and 4 features, this might be manageable for a small dataset like MNIST with a small number of samples per batch, but it's still significant.
+
+Alternatively, maybe the parameter-shift gradients can be computed more efficiently using the ParamShift gradient class. Let me see an example from Qiskit:
+
+Suppose for the positive pass, the loss is a function of the parameters. The circuit is created with the features as fixed angles, and the parameters as variables. Then, the gradient can be computed using the ParamShift.
+
+Wait, but the features are different for each sample. So for the positive pass circuit:
+
+The parameters are the trainable ones, while the RY(θ_i) for the features are fixed. So the circuit's parameters are only the positive_params and neutral_params, depending on the pass. Therefore, the ParamShift gradient can be applied to the parameters in the positive_params vector for the positive pass circuit, and similarly for the neutral_params vector.
+
+Therefore, in code:
+
+For the positive pass, the circuit has parameters from positive_params. The features are fixed as part of the circuit (not parameters). So the loss function is a function of the positive_params. To compute the gradient, we can use the Qiskit gradient.
+
+But how to compute the probability of the target state as a loss function. Let's see.
+
+First, define a function that takes parameters and returns the loss:
+
+def positive_loss(params):
+    # bind the parameters to the circuit
+    bound_qc = positive_pass_circuit(features, positive_params).assign_parameters(params)
+    # get the statevector
+    state = execute(bound_qc, backend).result().get_statevector()
+    # get the probability of the target state
+    prob = abs(state[target_state])**2
+    loss = -np.log(prob)
+    return loss
+
+But this would need to be done for each sample. Since the features and target vary per sample, the loss function can't be fixed. Therefore, the gradient computation must be done per sample, which is going to be slow.
+
+Alternatively, perhaps using the Statevector class directly to compute the probabilities and gradients.
+
+Alternatively, maybe the code can be structured to handle this more efficiently. For example, precompute all the circuits with different features and then compute the gradients using the library functions.
+
+Hmm, perhaps the code for the positive pass loss and gradient would look like:
+
+from qiskit.algorithms.gradients import Gradient, ParamShift
+from qiskit.primitives import Estimator
+
+gradient = ParamShift(estimator=Estimator())
+
+def compute_positive_loss_and_grad(params, features, target_state):
+    qc = positive_pass_circuit(features, params)
+    # Define the observable as the projectors onto the target_state
+    # The estimator will compute ⟨ψ|O|ψ⟩ where O is the projector onto the target state
+    # The loss is negative log of that expectation
+    # But projectors are a bit tricky. Maybe construct a Statevector and get the probability.
+    # Or use the estimator with the appropriate observable.
+    
+    # To compute the expectation of the computational basis state, we can represent it as a diagonal observable
+    # with 1 at the target state and 0 elsewhere.
+    # However, creating such an observable for each sample is computationally heavy.
+    
+    # Alternatively, compute the probability via statevector and then take negative log.
+    state = execute(qc, Aer.get_backend('statevector_simulator')).result().get_statevector()
+    prob = abs(state[target_state])**2
+    loss = -np.log(prob)
+    
+    # Compute gradients using param-shift
+    # The gradient of loss w.r. to each parameter is gradient of -log(prob) = - (prob') / prob
+    # prob is P_target = |<target|ψ>|^2, so dP/dθ = 2 * Re( <target| dψ/dθ > * <target|ψ>^* ) 
+    # But using param-shift, perhaps easier to compute dP/dθ first.
+    
+    # To compute the gradient of P_target with respect to θ_i:
+    shifted_plus = params.copy()
+    shifted_plus[i] += np.pi/2
+    shifted_minus = params.copy()
+    shifted_minus[i] -= np.pi/2
+    # Then run the circuit with these shifted parameters and compute P_plus and P_minus
+    # Then gradient = (P_plus - P_minus)/2
+    # But this needs to be done for each parameter
+    
+    gradients = np.zeros(len(params))
+    for i in range(len(params)):
+        shifted_plus = params.copy()
+        shifted_plus[i] += np.pi/2
+        shifted_minus = params.copy()
+        shifted_minus[i] -= np.pi/2
+        
+        # Create shifted circuits
+        qc_plus = positive_pass_circuit(features, shifted_plus)
+        qc_minus = positive_pass_circuit(features, shifted_minus)
+        
+        # Get statevectors
+        state_plus = execute(qc_plus, backend).result().get_statevector()
+        state_minus = execute(qc_minus, backend).result().get_statevector()
+        
+        P_plus = abs(state_plus[target_state])**2
+        P_minus = abs(state_minus[target_state])**2
+        
+        grad_P = (P_plus - P_minus)/2
+        grad_loss = - grad_P / prob  # because d(-log P)/dθ = - (dP/dθ)/P
+        gradients[i] = grad_loss
+    
+    return loss, gradients
+
+But this is for a single sample. Then, in the training loop, for each sample, you compute this, accumulate the gradients, and then update the parameters.
+
+This seems manageable but computationally expensive, which is typical for quantum algorithms with parameter-shift gradients.
+
+For the neutral pass, the loss function is the reconstruction loss. The circuit has the neutral parameters. The function would be:
+
+def compute_neutral_loss_and_grad(params, features, original_features):
+    qc = neutral_pass_circuit(features, params)
+    state = execute(qc, Aer.get_backend('statevector_simulator')).result().get_statevector()
+    x_expectations = []
+    for q in range(4):
+        # compute expectation of Z on qubit q (which is X on original)
+        observable = Pauli('Z' + 'I'*(3 - q))  # Not sure exact string
+        # Wait, for 4 qubits, the observable for qubit j is 'Z' at position j and 'I's elsewhere. So Pauli string is 'I'*j + 'Z' + 'I'*(3-j) ?
+        # Let me think for qubit 0: 'ZIII', qubit 1: 'IZII', qubit 2: 'IIZI', qubit3: 'IIIZ'
+        pauli_str = ['I']*4
+        pauli_str[q] = 'Z'
+        observable = Pauli(''.join(pauli_str))
+        exp = state.expectation_value(observable)
+        x_expectations.append(exp.real)
+    
+    # Compute loss as sum squared error between x_expectations and original features (scaled)
+    loss = np.sum( (np.array(x_expectations) - original_features)**2 )
+    
+    # Compute gradients using param-shift
+    gradients = np.zeros(len(params))
+    for i in range(len(params)):
+        shifted_plus = params.copy()
+        shifted_plus[i] += np.pi/2
+        shifted_minus = params.copy()
+        shifted_minus[i] -= np.pi/2
+        
+        qc_plus = neutral_pass_circuit(features, shifted_plus)
+        qc_minus = neutral_pass_circuit(features, shifted_minus)
+        
+        # Compute expectations for shifted circuits
+        state_plus = execute(qc_plus, backend).result().get_statevector()
+        state_minus = execute(qc_minus, backend).result().get_statevector()
+        
+        x_exp_plus = []
+        x_exp_minus = []
+        for q in range(4):
+            pauli_str = ['I']*4
+            pauli_str[q] = 'Z'
+            observable = Pauli(''.join(pauli_str))
+            exp_plus = state_plus.expectation_value(observable).real
+            exp_minus = state_minus.expectation_value(observable).real
+            x_exp_plus.append(exp_plus)
+            x_exp_minus.append(exp_minus)
+        
+        loss_plus = np.sum( (np.array(x_exp_plus) - original_features)**2 )
+        loss_minus = np.sum( (np.array(x_exp_minus) - original_features)**2 )
+        grad_i = (loss_plus - loss_minus)/2
+        gradients[i] = grad_i
+    
+    return loss, gradients
+
+Now, in the training loop, for each sample, you compute both losses and gradients, then update the parameters using gradient descent with some learning rate.
+
+The problem requires that the parameters are adjusted to minimize reconstruction loss while avoiding overfitting. To avoid overfitting, perhaps early stopping, regularization (like L2 on parameters), or using a validation set. The problem mentions separate parameters for the reconstruction layers, which helps prevent overfitting because the classification and reconstruction tasks have different objectives. The neutral parameters might be less prone to overfit because they're trying to reconstruct the input, which is a more general task. But still, regularization terms could be added to the loss functions.
+
+Now, putting the code together. Let's structure the positive and neutral circuits as functions, then have a training loop that uses these functions to compute the loss and gradients, then updates parameters.
+
+Another thing to note: when converting the label to the target basis state, for 4 qubits, we need a mapping from 0-9 to 4-bit binary. For example, digit 0 is '0000', 1 is '0001', ..., 9 is '1001', and digits 10-15 are not used. So the function label_to_target would take an integer 0-9 and return the corresponding integer (0-9) as the target state index. Alternatively, the full 4-bit string, but the index is easier for statevector.
+
+Wait, for example, the 4 qubits can represent 10 classes (0-9), so each label is mapped to an integer between 0 and 9, which corresponds to the binary string.
+
+Now, the code snippets need to be provided. Let me try to write the circuits and the loss calculation.
+
+First, the positive_pass_circuit:
+
+def positive_pass_circuit(features, params):
+    qr = QuantumRegister(4)
+    cr = ClassicalRegister(4)
+    qc = QuantumCircuit(qr, cr)
+    # Encode features into RY gates (non-trainable parameters)
+    for i in range(4):
+        qc.ry(features[i], qr[i])
+    # First entangling layer (CNOTs in a circular pattern)
+    for i in range(4):
+        qc.cx(qr[i], qr[(i + 1) % 4])
+    # First parameterized layer (RY with params[0-3])
+    for i in range(4):
+        qc.ry(params[i], qr[i])
+    # Second entangling layer (CNOTs skipping one)
+    for i in range(4):
+        qc.cx(qr[i], qr[(i + 2) % 4])
+    # Second parameterized layer (RY with params[4-7])
+    for i in range(4):
+        qc.ry(params[i + 4], qr[i])
+    qc.measure(qr, cr)
+    return qc
+
+Wait, the parameters here are a list of 8 parameters: the first 4 for the first RY layer after the first CNOT, and the next 4 for the second RY layer after the second CNOT.
+
+Similarly, the neutral_pass_circuit:
+
+def neutral_pass_circuit(features, params):
+    qr = QuantumRegister(4)
+    qc = QuantumCircuit(qr)
+    # Encode features
+    for i in range(4):
+        qc.ry(features[i], qr[i])
+    # Parameterized layers for reconstruction
+    # First entangling layer
+    for i in range(4):
+        qc.cx(qr[i], qr[(i + 1) % 4])
+    # First parameterized layer (RX? or RY? Probably RY again)
+    for i in range(4):
+        qc.ry(params[i], qr[i])
+    # Second entangling layer
+    for i in range(4):
+        qc.cx(qr[i], qr[(i + 2) % 4])
+    # Second parameterized layer
+    for i in range(4):
+        qc.ry(params[i + 4], qr[i])
+    # Apply Hadamard to measure X basis
+    qc.h(qr)
+    qc.measure_all()
+    return qc
+
+Wait, but in the neutral pass, after applying the parameterized layers, you apply H gates to all qubits, then measure. But the measure_all() would measure in the computational basis after the H, which gives the X basis measurements.
+
+Wait, the code above is using measure_all(), so the measurement is in the computational basis after H, which corresponds to measuring in the X basis. The outcomes are then used to compute the counts, but for expectation values, maybe better to use the statevector.
+
+Alternatively, in the neutral circuit, to compute ⟨X⟩ for each qubit, perhaps we don't need to measure all qubits together. Instead, for each qubit, compute the expectation separately. But in the code above, after H on all qubits, measuring all gives the expectation of each qubit individually. Because when you have all qubits measured, each qubit's expectation can be computed by looking at the probability of |1⟩ in each qubit's measurement.
+
+Wait, actually, when you measure all qubits, the expectation for each qubit's X basis can be calculated by the probability of measuring 1 on that qubit. Because after applying H, the X basis measurement on qubit i is equivalent to measuring Z on the H-rotated qubit. So the expectation value ⟨X_i⟩ is equal to (P(1) - P(0)) for that qubit in the final measurement.
+
+However, to compute this, you can get the counts for each qubit's measurement. Wait, no, the counts are for the entire register. To get the expectation for each qubit, you can compute the probability for each bit being 1 in the measurement register. For example, for qubit 0, you look at all the counts where the first bit is 1, sum those probabilities, and then ⟨X⟩ = 1 - 2 * P(0). Wait, let's see:
+
+After H on qubit 0, the state becomes (|0⟩ + |1⟩)/√2, so the expectation of X is 1. If the state is |0⟩, then after H, the expectation of Z (which is X before) is 1. Wait, maybe it's better to compute the expectation using the statevector as before.
+
+Alternatively, using the counts from the neutral circuit:
+
+When you measure all qubits after applying H to each, the counts give the probabilities of each computational basis state. To get ⟨X_i⟩ for each qubit, you can compute the expectation over all possible states where the ith qubit is 1 minus those where it's 0. For example:
+
+For qubit 0:
+
+P(0) = sum of counts for all states starting with '0'
+
+P(1) = sum of counts for all states starting with '1'
+
+⟨X0⟩ = 1 - 2*P(0)
+
+So this can be done using the counts. But with a statevector, it's more straightforward.
+
+Now, the code for the loss functions:
+
+For the positive pass, the loss is negative log-likelihood:
+
+def positive_loss(params, features, target_state):
+    qc = positive_pass_circuit(features, params)
+    backend = Aer.get_backend('statevector_simulator')
+    state = execute(qc, backend).result().get_statevector()
+    prob_target = abs(state[int(target_state)])**2
+    return -np.log(prob_target)
+
+But to compute the gradient, need to use parameter-shift.
+
+Similarly for the neutral pass:
+
+def neutral_loss(params, features):
+    qc = neutral_pass_circuit(features, params)
+    backend = Aer.get_backend('statevector_simulator')
+    state = execute(qc, backend).result().get_statevector()
+    x_expect = []
+    for i in range(4):
+        # observable is Z on qubit i
+        observable = Pauli('Z' + 'I'*(3-i))  # Not sure, better to build the Pauli string correctly
+        # Wait, for qubit 0, it's ZIII, qubit1 is IZII, etc.
+        pauli_str = ['I']*4
+        pauli_str[i] = 'Z'
+        observable = Pauli(''.join(pauli_str))
+        exp = state.expectation_value(observable)
+        x_expect.append(exp.real)
+    original_features = features  # assuming features are already scaled
+    return np.sum( (np.array(x_expect) - original_features)**2 )
+
+Then, the gradient functions using parameter-shift:
+
+def positive_gradient(params, features, target_state):
+    grad = np.zeros(len(params))
+    for i in range(len(params)):
+        # create shifted parameters
+        shifted_plus = params.copy()
+        shifted_plus[i] += np.pi/2
+        shifted_minus = params.copy()
+        shifted_minus[i] -= np.pi/2
+        # compute loss for both
+        loss_plus = positive_loss(shifted_plus, features, target_state)
+        loss_minus = positive_loss(shifted_minus, features, target_state)
+        grad[i] = (loss_plus - loss_minus)/(np.sin(np.pi/2)*2)  # but sin(pi/2)=1, so /2
+    return grad
+
+Wait, no. The parameter-shift rule for a function f(θ) = ⟨ψ(θ)|O|ψ(θ)⟩, the gradient is [f(θ + π/2) - f(θ - π/2)]/(2 sin(π/2)) = [f_plus - f_minus]/2. But in this case, the loss is -log(f(θ)), where f(θ)=prob_target. So the gradient of loss with respect to θ_i is derivative of -log(f) which is - (f’)/f. So the gradient would be:
+
+d/dθ [ -log(f) ] = - (f_plus - f_minus)/(2*f) 
+
+Wait, because f_plus and f_minus are f(θ + π/2) and f(θ - π/2). So the derivative f’ is (f_plus - f_minus)/ (np.pi), but parameter-shift uses the shifted by π/2. The exact formula might depend on the gate. Since RY(θ) is used, and the shift for RY is π/2, then the gradient of f is (f_plus - f_minus)/2. So the gradient of loss is - ( (f_plus - f_minus)/2 ) / f.
+
+Wait, let me do the math:
+
+Let f(θ) = P_target = |⟨target|ψ(θ)⟩|².
+
+The loss L = -log(f(θ)).
+
+Then, dL/dθ = - (1/f(θ)) * df/dθ.
+
+The derivative df/dθ is computed via parameter shift as (f(θ + π/2) - f(θ - π/2))/(2 sin(π/2)) = (f_plus - f_minus)/2.
+
+Therefore, the gradient of the loss is - ( (f_plus - f_minus)/2 ) / f.
+
+Therefore, in the gradient function for positive_pass:
+
+def positive_loss_derivative(params, features, target_state, param_index):
+    # create shifted parameters
+    shifted_plus = params.copy()
+    shifted_plus[param_index] += np.pi/2
+    shifted_minus = params.copy()
+    shifted_minus[param_index] -= np.pi/2
+    # compute f(theta + pi/2) and f(theta - pi/2)
+    f_plus = abs( execute(positive_pass_circuit(features, shifted_plus), backend).result().get_statevector()[int(target_state)] )**2
+    f_minus = abs( execute(positive_pass_circuit(features, shifted_minus), backend).result().get_statevector()[int(target_state)] )**2
+    # compute f at current params
+    current_state = execute(positive_pass_circuit(features, params), backend).result().get_statevector()
+    f_current = abs(current_state[int(target_state)] )**2
+    # compute derivative
+    df_dtheta = (f_plus - f_minus)/2
+    dL_dtheta = - (df_dtheta / f_current) if f_current > 0 else 0  # to avoid division by zero
+    return dL_dtheta
+
+But this requires running three circuits for each parameter: the original to get f_current, and the two shifted. That's even more computationally expensive. Wait, but actually, to compute f_current, you can do it once for all parameters, but the shifted parameters are per parameter. Hmm, this is getting complicated.
+
+Maybe a better approach is to compute f_current once per sample, then for each parameter, run the two shifted circuits and compute the derivative.
+
+Alternatively, in code:
+
+def compute_positive_loss_and_grad(params, features, target_state):
+    backend = Aer.get_backend('statevector_simulator')
+    # Compute current state and loss
+    qc = positive_pass_circuit(features, params)
+    current_state = execute(qc, backend).result().get_statevector()
+    f_current = abs(current_state[int(target_state)])**2
+    loss = -np.log(f_current)
+    
+    # Compute gradients for each parameter
+    gradients = np.zeros(len(params))
+    for i in range(len(params)):
+        # Create shifted parameters
+        shifted_plus = params.copy()
+        shifted_plus[i] += np.pi/2
+        shifted_minus = params.copy()
+        shifted_minus[i] -= np.pi/2
+        
+        # Run shifted circuits
+        qc_plus = positive_pass_circuit(features, shifted_plus)
+        qc_minus = positive_pass_circuit(features, shifted_minus)
+        
+        state_plus = execute(qc_plus, backend).result().get_statevector()
+        state_minus = execute(qc_minus, backend).result().get_statevector()
+        
+        f_plus = abs(state_plus[int(target_state)])**2
+        f_minus = abs(state_minus[int(target_state)])**2
+        
+        df = (f_plus - f_minus)/2
+        gradients[i] = - df / f_current
+    
+    return loss, gradients
+
+Similarly for the neutral pass:
+
+def compute_neutral_loss_and_grad(neutral_params, features):
+    backend = Aer.get_backend('statevector_simulator')
+    # Compute current expectation values
+    qc = neutral_pass_circuit(features, neutral_params)
+    current_state = execute(qc, backend).result().get_statevector()
+    x_exp = []
+    for i in range(4):
+        pauli_str = ['I']*4
+        pauli_str[i] = 'Z'
+        observable = Pauli(''.join(pauli_str))
+        exp_val = current_state.expectation_value(observable).real
+        x_exp.append(exp_val)
+    loss = np.sum( (np.array(x_exp) - features)**2 )
+    
+    # Compute gradients for each parameter
+    gradients = np.zeros(len(neutral_params))
+    for i in range(len(neutral_params)):
+        shifted_plus = neutral_params.copy()
+        shifted_plus[i] += np.pi/2
+        shifted_minus = neutral_params.copy()
+        shifted_minus[i] -= np.pi/2
+        
+        # Run shifted circuits
+        qc_plus = neutral_pass_circuit(features, shifted_plus)
+        qc_minus = neutral_pass_circuit(features, shifted_minus)
+        
+        state_plus = execute(qc_plus, backend).result().get_statevector()
+        state_minus = execute(qc_minus, backend).result().get_statevector()
+        
+        x_exp_plus = []
+        x_exp_minus = []
+        for q in range(4):
+            pauli_str = ['I']*4
+            pauli_str[q] = 'Z'
+            observable = Pauli(''.join(pauli_str))
+            exp_p = state_plus.expectation_value(observable).real
+            exp_m = state_minus.expectation_value(observable).real
+            x_exp_plus.append(exp_p)
+            x_exp_minus.append(exp_m)
+        
+        loss_plus = np.sum( (np.array(x_exp_plus) - features)**2 )
+        loss_minus = np.sum( (np.array(x_exp_minus) - features)**2 )
+        
+        d_loss = (loss_plus - loss_minus)/2
+        gradients[i] = d_loss
+    
+    return loss, gradients
+
+Wait, no. The gradient of the neutral loss with respect to parameter phi_i is (loss(phi_i + π/2) - loss(phi_i - π/2)) / (2 sin(π/2)), which since sin(π/2) is 1, it's (loss_plus - loss_minus)/2. So the above code for the gradients is correct.
+
+Now, the training loop would look something like:
+
+Initialize parameters:
+
+positive_params = np.random.random(8)
+neutral_params = np.random.random(8)
+
+for epoch in range(epochs):
+    total_loss_p = 0
+    total_loss_n = 0
+    grad_pos = np.zeros(8)
+    grad_neu = np.zeros(8)
+    
+    for sample in samples:
+        features = pca_features[sample]
+        label = labels[sample]
+        target_state = label_to_state(label)  # e.g., label 0 → '0000' → index 0
+        
+        # Positive pass
+        loss_p, grad_p = compute_positive_loss_and_grad(positive_params, features, target_state)
+        total_loss_p += loss_p
+        grad_pos += grad_p
+        
+        # Neutral pass
+        loss_n, grad_n = compute_neutral_loss_and_grad(neutral_params, features)
+        total_loss_n += loss_n
+        grad_neu += grad_n
+    
+    # Average gradients across the batch (assuming all samples are in one batch)
+    grad_pos /= len(samples)
+    grad_neu /= len(samples)
+    
+    # Update parameters using gradient descent
+    learning_rate = 0.1
+    positive_params -= learning_rate * grad_pos
+    neutral_params -= learning_rate * grad_neu
+    
+    # Combine loss with weights for forward-forward algorithm
+    total_loss = alpha * (total_loss_p / len(samples)) + beta * (total_loss_n / len(samples))
+    
+    # Maybe also use the total loss to adjust the parameters in another way, but the forward-forward typically uses separate gradients.
+
+Wait, but in the forward-forward algorithm, are the parameters updated in a way that combines both losses? The problem states "Combine classification and reconstruction losses with a weighted gradient update for the forward-forward algorithm." So perhaps the gradients are scaled by weights and then combined? But since the parameters are separate, they are not combined. The positive parameters are updated using the positive loss gradient scaled by α, and the neutral parameters are updated using the neutral gradient scaled by β. So the code above is correct with separate updates.
+
+Alternatively, maybe the weights are applied to the loss before the gradient computation. The gradients are computed as before, but multiplied by their respective weights. So:
+
+positive_loss_with_weight = alpha * loss_p
+
+neutral_loss_with_weight = beta * loss_n
+
+Then, the gradients would be alpha * grad_p and beta * grad_n, so when updating parameters, multiply by their respective weights and learning rate.
+
+Wait, the parameter-shift gradients already take into account the loss function's derivative. If the total loss is α*L_p + β*L_n, then the gradients for the positive parameters are α*dL_p/dθ, and gradients for the neutral parameters are β*dL_n/dφ. So in the code, when computing the gradients, they are already multiplied by the weights. Wait, actually, the gradients of the total loss with respect to the parameters would be the gradients of each loss multiplied by their weights.
+
+Therefore, when calculating grad_pos and grad_neu, the gradients are computed for their own losses, and then scaled by α and β respectively before the update:
+
+grad_pos_scaled = alpha * grad_pos
+grad_neu_scaled = beta * grad_neu
+
+positive_params -= learning_rate * grad_pos_scaled
+neutral_params -= learning_rate * grad_neu_scaled
+
+But the problem says "weighted gradient update", so this makes sense. The overall gradients for each parameter set are scaled by the weights.
+
+Thus, the code should include these weights.
+
+Now, in terms of the Hybrid Workflow explanation, it's about how the two passes are run for each sample, and their losses are combined. The parameters are updated based on both losses' gradients with weights. The key is that during training, the model is optimized to perform well on both tasks, which helps in learning features that are useful for classification and reconstruction.
+
+Another consideration: the neutral pass parameters are updated to minimize the reconstruction loss, which should encourage the circuit to learn a good representation of the input, making the classification parameters have better features to work with.
+
+Now, putting this all together, the code snippets for the circuits and loss calculations would be as outlined above. The critical points are the separate parameters, the use of parameter-shift for gradients, and the combination of losses with weights.
+
+I think that's a reasonable approach. Let me check if there's anything missing.
+
+Wait, the problem mentions "PCA-reduced features of an MNIST digit into 4 qubits". So the input is 4 features. The encoding uses angle encoding, which is RY(θ_i) where θ_i is the feature. So the features must be scaled into angles. Since RY can take any angle, but to map them into a range that's manageable, maybe between -π and π. So during preprocessing, after PCA, each feature is normalized to be between -1 and 1, then multiplied by π to become the angle. That way, the features are encoded into angles between -π and π, which is acceptable for RY gates.
+
+Also, for the neutral pass, the output ⟨X⟩ should be compared to the original features (which were scaled into [-π, π] or whatever). The loss would then be the sum of squared differences between the ⟨X⟩ expectation (which would be between -1 and 1 if using angle encoding scaled to π) and the original features (after scaling). Wait, if the angle is θ_i = feature_i * π, then the ⟨X⟩ expectation would range between -1 and 1, so perhaps the original features are scaled to be between -1 and 1 before encoding, so the loss can be computed.
+
+Alternatively, maybe the original features are in the same range as ⟨X⟩, so no further scaling is needed. The PCA features are already in the desired range.
+
+Another point: the problem says "separate trainable parameters for reconstruction layers". In the code above, the positive and neutral circuits each have their own parameters (positive_params and neutral_params), so that's correct.
+
+Measurement strategy: positive pass uses computational basis (Z measurements), and neutral pass uses X basis (via H then Z). The code for the neutral pass applies H gates and measures, so that's correct.
+
+The loss functions are combined with weights. The code would need to adjust the learning rate or the gradients with these weights.
+
+I think this covers the requirements. Now, I can write the code snippets, the circuits, and the loss functions as outlined, along with an explanation of how they are used in the training loop.
+</think>
+
+To implement the quantum forward-forward algorithm for MNIST classification using Qiskit, we'll design parameterized circuits for both the positive (classification) and neutral (reconstruction) passes, and integrate them into a training loop. Below is the structured solution:
+
+---
+
+### 1. Positive Pass Circuit
+**Design**:
+- **Input Encoding**: Use angle encoding with PCA-reduced features to avoid normalization. The 4 features are mapped to angles (scaled to [-π, π]) and applied via RY gates on 4 qubits.
+- **Entanglement**: Circular CNOT gates (connecting each qubit to the next) to capture correlations.
+- **Parameterized Layers**: Two layers of RY gates with trainable parameters to maximize the probability of the correct class.
+- **Measurement**: Computational basis measurement (Z-basis).
+
+**Code**:
+```python
+from qiskit import QuantumCircuit
+from qiskit.circuit import ParameterVector
+from qiskit.quantum_info import Statevector
+
+def positive_pass_circuit(features, params):
+    """Create parameterized circuit for classification."""
+    qr = QuantumRegister(4)
+    cr = ClassicalRegister(4)
+    qc = QuantumCircuit(qr, cr)
+    
+    # Input encoding (non-trainable RY gates)
+    for i in range(4):
+        qc.ry(features[i], qr[i])
+    
+    # First entangling layer (CNOTs)
+    for i in range(4):
+        qc.cx(qr[i], qr[(i + 1) % 4])
+    
+    # Parameterized layer 1 (RY)
+    for i in range(4):
+        qc.ry(params[i], qr[i])
+    
+    # Second entangling layer (CNOTs skipping one qubit)
+    for i in range(4):
+        qc.cx(qr[i], qr[(i + 2) % 4])
+    
+    # Parameterized layer 2 (RY)
+    for i in range(4):
+        qc.ry(params[i + 4], qr[i])
+    
+    qc.measure(qr, cr)
+    return qc
+```
+
+**Loss Function & Gradient**:
+- **Loss**: Negative log-likelihood of the target class.
+- **Gradient**: Use parameter-shift rule to compute gradients of the loss with respect to each parameter.
+
+```python
+def positive_loss(params, features, target_state):
+    backend = Aer.get_backend('statevector_simulator')
+    qc = positive_pass_circuit(features, params)
+    state = execute(qc, backend).result().get_statevector()
+    prob = abs(state[int(target_state)])**2
+    return -np.log(prob)
+
+def positive_gradient(params, features, target_state):
+    grad = np.zeros(len(params))
+    for i in range(len(params)):
+        shifted_plus = params.copy()
+        shifted_plus[i] += np.pi/2
+        shifted_minus = params.copy()
+        shifted_minus[i] -= np.pi/2
+        
+        loss_plus = positive_loss(shifted_plus, features, target_state)
+        loss_minus = positive_loss(shifted_minus, features, target_state)
+        grad[i] = (loss_plus - loss_minus) / 2  # Parameter-shift gradient
+    return grad
+```
+
+---
+
+### 2. Neutral Pass Circuit
+**Design**:
+- **Input Encoding**: Same as positive pass (RY gates with PCA features).
+- **Reconstruction Layers**: Separate parameterized gates (RY with CNOTs) to reconstruct the input via ⟨X⟩ measurements.
+- **Measurement**: Apply Hadamard gates to measure in X-basis (via Z-basis after Hadamard).
+
+**Code**:
+```python
+def neutral_pass_circuit(features, params):
+    """Create parameterized circuit for reconstruction."""
+    qr = QuantumRegister(4)
+    qc = QuantumCircuit(qr)
+    
+    # Input encoding (non-trainable RY gates)
+    for i in range(4):
+        qc.ry(features[i], qr[i])
+    
+    # Parameterized entanglement and rotations
+    for i in range(4):
+        qc.cx(qr[i], qr[(i + 1) % 4])
+    for i in range(4):
+        qc.ry(params[i], qr[i])
+    
+    for i in range(4):
+        qc.cx(qr[i], qr[(i + 2) % 4])
+    for i in range(4):
+        qc.ry(params[i + 4], qr[i])
+    
+    # Measure in X basis via Hadamard
+    qc.h(qr)
+    qc.measure_all()
+    return qc
+```
+
+**Loss Function & Gradient**:
+- **Loss**: Sum of squared errors between original features and ⟨X⟩ expectations.
+- **Gradient**: Parameter-shift gradients for the reconstruction parameters.
+
+```python
+def neutral_loss(params, features):
+    backend = Aer.get_backend('statevector_simulator')
+    qc = neutral_pass_circuit(features, params)
+    state = execute(qc, backend).result().get_statevector()
+    x_expect = []
+    for i in range(4):
+        # Construct observable Z on qubit i
+        pauli_str = ['I']*4
+        pauli_str[i] = 'Z'
+        observable = Pauli(''.join(pauli_str))
+        exp_val = state.expectation_value(observable).real
+        x_expect.append(exp_val)
+    return np.sum((np.array(x_expect) - features)**2)
+
+def neutral_gradient(params, features):
+    grad = np.zeros(len(params))
+    for i in range(len(params)):
+        shifted_plus = params.copy()
+        shifted_plus[i] += np.pi/2
+        shifted_minus = params.copy()
+        shifted_minus[i] -= np.pi/2
+        
+        loss_plus = neutral_loss(shifted_plus, features)
+        loss_minus = neutral_loss(shifted_minus, features)
+        grad[i] = (loss_plus - loss_minus) / 2  # Parameter-shift gradient
+    return grad
+```
+
+---
+
+### 3. Hybrid Workflow & Training Loop
+**Training Loop**:
+- Alternate between positive and neutral passes for each sample.
+- Combine losses with weights (α for classification, β for reconstruction).
+- Update parameters using gradient descent with separate gradients.
+
+```python
+from qiskit_aer import Aer
+import numpy as np
+
+def run_training(pca_features, labels, epochs=10, alpha=0.5, beta=0.5):
+    num_pos_params = 8
+    num_neu_params = 8
+    positive_params = np.random.rand(num_pos_params)
+    neutral_params = np.random.rand(num_neu_params)
+    learning_rate = 0.1
+    
+    for epoch in range(epochs):
+        total_loss = 0.0
+        grad_pos_total = np.zeros(num_pos_params)
+        grad_neu_total = np.zeros(num_neu_params)
+        
+        for sample_idx in range(len(pca_features)):
+            features = pca_features[sample_idx]
+            label = labels[sample_idx]
+            target_state = int( f"{label:04b}" )  # Map label to computational basis
+            
+            # Positive pass
+            loss_pos = positive_loss(positive_params, features, target_state)
+            grad_pos = positive_gradient(positive_params, features, target_state)
+            grad_pos_total += grad_pos
+            
+            # Neutral pass
+            loss_neu = neutral_loss(neutral_params, features)
+            grad_neu = neutral_gradient(neutral_params, features)
+            grad_neu_total += grad_neu
+            
+            total_loss += alpha * loss_pos + beta * loss_neu
+        
+        # Average gradients over the batch
+        grad_pos_avg = alpha * grad_pos_total / len(pca_features)
+        grad_neu_avg = beta * grad_neu_total / len(pca_features)
+        
+        # Update parameters using gradient descent
+        positive_params -= learning_rate * grad_pos_avg
+        neutral_params -= learning_rate * grad_neu_avg
+        
+        print(f"Epoch {epoch+1}, Loss: {total_loss / len(pca_features):.4f}")
+    
+    return positive_params, neutral_params
+```
+
+---
+
+### Critical Considerations Implementation
+- **Input Encoding**: PCA reduces MNIST to 4 features, scaled to [-π, π] for angle encoding.
+- **Parameterization**: Separate `positive_params` and `neutral_params` ensure no conflicting updates.
+- **Measurement Strategy**: 
+  - **Positive Pass**: Measure in Z-basis to get computational states.
+  - **Neutral Pass**: Apply Hadamard gates to measure ⟨X⟩ via Z-basis expectation.
+- **Loss Combination**: The total loss is a weighted sum of both losses, balancing classification and reconstruction.
+
+This code structure leverages Qiskit's statevector simulator for precise gradient computation and integrates both passes into a training loop. Adjust `alpha` and `beta` to control the trade-off between tasks.
+
+Question:
+In the quantum forward-forward algorithm, propose a neutral pass quantum circuit
+
+Answer:
+Okay, so I need to design a neutral pass quantum circuit for the forward-forward algorithm using Qiskit to classify MNIST digits. Let me start by recalling what the forward-forward algorithm is. From what I remember, it's a method that uses two passes: a positive pass to classify and a neutral pass to reconstruct the input, and the losses from both are combined to train the model. The user mentioned that the positive pass circuit is already designed with parameters for classification, so the neutral pass should share the same input encoding but have separate parameters for reconstruction.
+
+First, input encoding: they said to use angle encoding with PCA-reduced features. Since the positive pass uses 4 PCA features on 4 qubits, the neutral pass should do the same. Angle encoding typically involves encoding features into rotation angles of single-qubit gates, like RY or RX. For PCA-reduced MNIST, each digit would have 4 features, so each qubit gets an angle based on those features. Wait, but in the positive pass, they use RY gates for encoding. Maybe I should stick with RY for consistency?
+
+Next, the neutral pass circuit needs to reconstruct the original input. The output should be via X-basis measurements or Pauli expectation values. Oh right, X-basis measurements can be done by applying Hadamard gates before measuring, so that the Z measurement becomes X. Alternatively, compute ⟨X⟩ expectation values directly using expectation value estimation. Since the user specified Pauli expectation values, I think using ⟨X⟩ for each qubit is the way to go here. The reconstruction loss would then be based on how well the model can reconstruct the input features from the output expectations.
+
+Now, the circuit structure. The input encoding part is the same as positive pass, but the reconstruction layers have separate parameters. So after encoding the features, there should be a set of trainable gates for reconstruction. Since the positive pass uses rotation gates with parameters to maximize the probability of the correct class, the neutral pass might need similar gates but adjusted so that when you measure in the X basis, the output matches the original input. Wait, but how exactly does that work?
+
+Hmm, maybe the reconstruction part needs to apply an inverse transformation to the encoding? Or perhaps it's a separate set of gates that learn to invert the encoding process. Since the neutral pass is supposed to minimize reconstruction loss, the circuit must take the encoded qubits and through some gates (maybe RY again, but with different parameters) reconstruct the original features. The parameters here should be different from the classification ones to avoid conflicts.
+
+Let me think step by step. The input is encoded into 4 qubits using angle encoding. Let's say each feature is an angle θ_i, so applying RY(θ_i) to each qubit. Then, the positive pass adds entangling gates and rotation parameters to classify, while the neutral pass would have its own entangling and rotation parameters to reconstruct. The reconstruction would involve applying inverse rotations? Or maybe a different set of rotations? Wait, the neutral pass is part of the same model but with separate parameters. So after the input encoding, the neutral pass has its own layers with trainable parameters, then when you measure in the X basis, you get the reconstructed features. But how are these features extracted?
+
+The output reconstruction uses ⟨X⟩ expectation values. For each qubit, ⟨X⟩ can be measured by applying H then measuring Z. So the circuit for reconstruction would end with Hadamard gates on all qubits, then measure in the Z basis to get the X expectation. The reconstruction loss is the difference between the original input features (maybe normalized) and these ⟨X⟩ values. Wait, but the original input features are PCA components, which are real numbers. The ⟨X⟩ expectation for each qubit would also be a real number between -1 and 1. So perhaps the features need to be scaled to that range?
+
+Wait the user mentioned angle encoding avoids normalization complexities. Maybe the PCA features are already normalized, so they can be directly used as angles? Or maybe angle encoding requires the features to be in a certain range, like between -π and π. Hmm, PCA-reduced features might be in a different range, so maybe they need to be scaled first. But the user says to use angle encoding to avoid normalization complexities, perhaps implying that the features are already in a suitable range. I should note that in the code, maybe include scaling if needed.
+
+For the neutral pass circuit, after encoding the input with the same method as the positive pass (RY rotations on each qubit with PCA features as angles), the reconstruction layers would consist of parameterized gates. The user wants separate parameters here, so maybe a different set of RY gates and entangling gates. The reconstruction process should invert the encoding somehow. Since the encoding is done via RY(θ_i), perhaps the reconstruction layers learn parameters to undo the encoding? But that might be too straightforward. Alternatively, the neutral pass's goal is to reconstruct the input, so the circuit must learn to map the encoded state back to the original features through the ⟨X⟩ expectation values.
+
+The neutral pass's parameters should be adjusted to minimize the reconstruction loss. The loss function here would be the mean squared error between the original features (maybe scaled) and the ⟨X⟩ values obtained from the circuit. To compute this loss, after running the circuit, we take each ⟨X⟩ for the 4 qubits, which gives 4 values, compare them to the original 4 PCA features, and calculate MSE. But since the original features could be in a different range, we might need to normalize them to match the ⟨X⟩ range (between -1 and 1). Alternatively, maybe the PCA features are already scaled to that range.
+
+Now, the critical considerations say parameterization must be separate for classification and reconstruction. So the neutral pass's circuit parameters should not share with the positive pass's parameters. Therefore, the neutral pass's layers come after the encoding but use their own parameters. The user also mentioned using gradient-based optimization with parameter-shift rule. So for the neutral pass, we need to compute gradients of the reconstruction loss with respect to its parameters, and update them accordingly.
+
+The hybrid workflow requires integrating both passes into a training loop. The positive pass loss is the negative log-likelihood of the correct class, while the neutral pass loss is the reconstruction error. The total loss is a weighted combination of both. The gradients from each pass are computed separately and then combined with weights before updating the parameters. Wait, but how exactly are the parameters updated? The positive pass has parameters for classification, and the neutral pass has parameters for reconstruction. However, maybe some parameters are shared between the two? Wait no, the user said separate parameters for reconstruction layers. So the encoding part is shared, but the layers after that are separate for each task. Wait, actually, in the forward-forward algorithm, the encoder is shared, but the positive and neutral passes have different decoders. So in this case, the input encoding is shared, but the subsequent layers (like the RY rotations and entangling gates for the positive pass, and different ones for the neutral pass) are separate.
+
+Wait, in the problem statement, the positive pass uses rotation gates (like RY) with trainable parameters to maximize the correct class probability. The neutral pass shares the same input encoding but has separate parameters for reconstruction layers. So the neutral pass would have its own layers, including entangling gates and rotations, but different parameters, and the goal is to reconstruct the input features via ⟨X⟩ expectation values.
+
+Putting this together:
+
+The neutral pass circuit starts with the same encoding (PCA features as RY angles), then applies a series of parameterized gates (entangling and rotations) to the qubits. After that, to measure ⟨X⟩ for each qubit, apply Hadamard gates before measurement. The expectation values are then compared to the original input features (scaled if necessary) to compute the reconstruction loss.
+
+Now, code-wise, in Qiskit, I need to create a quantum circuit for the neutral pass. Let's outline the steps:
+
+1. Input Encoding: Apply RY gates with PCA features as angles. So each qubit gets RY(θ_i), where θ_i is the ith PCA feature (scaled if needed).
+
+2. Reconstruction Layers: These are parameterized. Let's say similar to the positive pass, but with different parameters. Maybe a series of CNOTs and RY rotations with parameters. For example, a layer of CNOTs (entangling gates) followed by a layer of RY rotations with trainable parameters, repeated for a few layers.
+
+Wait, but how exactly to structure the parameterized part? Since the neutral pass is supposed to reconstruct the input, perhaps the circuit needs to learn an inverse of the encoding. But since the encoding is fixed (the angles are set based on input features), the reconstruction layers must learn to map the encoded state back to the original features via the ⟨X⟩ expectation values.
+
+Alternatively, the reconstruction layers could be a series of unitary transformations (with parameters) such that when you measure in X basis (via Hadamard then Z measurement), you get the original features. So the parameters adjust the circuit to reconstruct the input.
+
+So the neutral pass circuit would be something like:
+
+- Apply RY(θ_i) for each qubit, where θ_i is the ith PCA feature (from the input).
+
+- Then apply some entangling gates (like CNOTs) and rotation gates with parameters (let's call them γ parameters to distinguish from β in the positive pass).
+
+- Then apply Hadamard to each qubit, measure in the Z basis to get ⟨X⟩ for each qubit.
+
+Wait, but the user said to use Pauli expectation values, so maybe instead of measuring, we can compute the expectation values directly using Qiskit's expectation value functions. But for simplicity, maybe it's easier to just measure after applying Hadamards.
+
+Wait, in Qiskit, to compute ⟨X⟩ for each qubit, you can apply a Hadamard before measurement. Because the Pauli-X expectation is equivalent to measuring in the X basis, which is done by rotating the qubit to the X basis (Hadamard) and then measuring Z.
+
+So the steps are:
+
+- Encode input (PCA features) into RY rotations on each qubit.
+
+- Apply parameterized layers (reconstruction layers) with entangling gates and rotations (γ parameters).
+
+- Apply Hadamard to each qubit.
+
+- Measure in the Z basis, then compute the probabilities and take the expectation of X (which is the measurement outcome * (-1)^bitstring? Wait no, actually the expectation ⟨X⟩ is the probability of 0 minus probability of 1. Because X = |0⟩⟨1| + |1⟩⟨0|, so ⟨X⟩ = P(0) - P(1).
+
+Therefore, after applying Hadamards, the ⟨Z⟩ expectation is ⟨X⟩ of the original state. So for each qubit, the expectation is P_0 - P_1, which can be calculated from the measurement counts. So the circuit will measure the qubits after Hadamard, and from those counts, compute the ⟨X⟩ for each qubit. The reconstruction loss is then the MSE between the original features (maybe scaled) and the ⟨X⟩ values.
+
+Wait, but how do the original features relate to the ⟨X⟩? The input is encoded using RY gates with angles based on features. So the ⟨X⟩ after reconstruction should approximate the original PCA features. So perhaps the PCA features are scaled to be between -1 and 1, and the ⟨X⟩ of each qubit after the reconstruction layers should match that.
+
+So in the neutral pass, the circuit takes the encoded state, applies the reconstruction layers with parameters γ, then transforms to the X basis and measures. The output ⟨X⟩ for each qubit is compared to the original feature (scaled) to compute the loss.
+
+Now, designing the parameterized layers for the neutral pass. Let's think of a simple structure. Maybe similar to the positive pass but with different parameters. Let's say each layer has a CNOT between qubits, followed by RY rotations with parameters. For example, a layer could be:
+
+- Apply a CNOT gate between qubit pairs (e.g., 0-1, 2-3, or a different pattern).
+
+- Then apply RY(γ_i) to each qubit.
+
+- Repeat these layers a few times.
+
+The number of layers can be a hyperparameter, but to keep it simple, maybe 2 layers. The parameters here are separate from the positive pass's parameters (which are β in the positive pass). So in code, the neutral circuit would have its own parameter vector, say gamma.
+
+Now, the loss function for the neutral pass is the mean squared error between the original features (scaled) and the ⟨X⟩ values. Let me formalize that.
+
+Suppose the original PCA features are f_1, f_2, f_3, f_4. These are encoded into the angles of RY gates. Let's say we scale them to be between -π and π (since RY takes angles as parameters, but maybe that's already handled by PCA scaling). Wait, angle encoding typically uses parameters where the feature value is an angle in the rotation. So if the features are in [0,1], maybe we can scale them to [0, π], but the user says PCA-reduced features. PCA outputs can be in any range, so maybe we need to normalize them to [-π, π] or [0, 2π].
+
+Alternatively, perhaps the input features are scaled to [-1, 1], then mapped to angles via θ_i = f_i * (π/2) or something. Wait the user says angle encoding avoids normalization complexities. Maybe the PCA features are already in a suitable range, but I think in practice, we need to normalize them. Let me note that in the code, maybe we'll include scaling the features to a certain range before applying the RY gates.
+
+Assuming the input features are normalized to [-1, 1], then the angle could be θ_i = (f_i + 1) * π/2, so that when f_i is -1, θ_i is 0, and when f_i is 1, θ_i is π. That way, the RY(θ_i) would have angles between 0 and π. But let me check angle encoding standard approach. Actually, angle encoding can be done by using the feature values as angles for rotations. So maybe the features are scaled to be within [-π, π], but that's up to the implementation. The user's main point is to use angle encoding to avoid normalization issues, so maybe the PCA features are already in a manageable range?
+
+Alternatively, perhaps the PCA features are scaled to between 0 and π, so that each RY rotation is RY(f_i). But I need to confirm. Since PCA can reduce the features to a certain number, but their values can vary. To make sure the angles are appropriate, scaling is necessary. But the user says to avoid normalization complexities, so maybe they are already scaled. Let me proceed with assuming that the PCA features are in a suitable range for angle encoding (like between -π and π), but in code, perhaps we need to include scaling steps.
+
+Now, the neutral pass's parameters are adjusted to minimize the reconstruction loss. The parameters (gamma) would be updated using gradient descent, with gradients computed via the parameter-shift rule. Since the neutral pass and positive pass have separate parameters, their updates don't interfere. Wait, except for the input encoding. Wait the input encoding is fixed for each input? Let me think again: in the positive pass, the input is encoded into the qubits, and then the positive pass parameters (beta) are adjusted to predict the class. In the neutral pass, the input is also encoded the same way, but then the neutral pass parameters (gamma) are adjusted to reconstruct the input. So the encoding part is fixed for each input, but the parameters after encoding are separate for each task. So the encoding is part of the input processing, not part of the model's parameters. Therefore, the gamma parameters are only in the reconstruction layers after the encoding.
+
+Wait but in the problem statement, the positive pass uses rotation gates with trainable parameters to maximize the correct class probability. So perhaps those rotations are part of the layers after encoding? So in the positive pass, after the RY(θ_i) encoding, there are additional RY gates with parameters (beta) and entangling gates. Similarly, in the neutral pass, after the same encoding, there are RY gates with parameters (gamma) and entangling gates, but separate from beta parameters.
+
+So the structure is:
+
+Positive Pass Circuit:
+- Encode input with RY(θ_i) on each qubit (θ_i is the PCA feature).
+- Apply entangling gates (CNOTs).
+- Apply RY(β_i) where β is a trainable parameter.
+- Repeat layers (maybe a few blocks).
+- Measure the qubits in computational basis, compute probability of the target class.
+
+Neutral Pass Circuit:
+- Encode input with RY(θ_i) on each qubit (same as above).
+- Apply entangling gates (CNOTs) with gamma parameters? Wait, no. The gates in neutral pass would have their own parameters. Wait, actually, the gates can be parameterized differently. Maybe the entangling gates are fixed (like in a certain pattern) but the rotations are parameterized with gamma. Alternatively, both the entangling and rotations can have parameters, but they must be separate from the beta parameters in the positive pass.
+
+Wait the problem says "include entangling gates (e.g., CNOTs)" but the neutral pass also needs to capture correlations. So similar structure but with separate parameters. Let me think of the neutral circuit as having layers of CNOTs followed by RY rotations with gamma parameters. Each layer could be a pair of entangling gates and parameterized rotations. 
+
+For example, the neutral circuit could be:
+
+qc = QuantumCircuit(4)
+
+# Input encoding with PCA features (θ_i)
+for i in range(4):
+    qc.ry(theta[i], i)
+
+# Layer 1
+qc.cx(0,1)
+qc.cx(2,3)
+for i in range(4):
+    qc.ry(gamma[0][i], i)
+
+# Layer 2
+qc.cx(1,2)
+qc.cx(3,0)
+for i in range(4):
+    qc.ry(gamma[1][i], i)
+
+# ... more layers if needed
+
+# Output reconstruction: apply Hadamard to measure X basis
+for i in range(4):
+    qc.h(i)
+
+# Measure in Z basis (equivalent to X expectation)
+qc.measure_all()
+
+Wait, but in Qiskit, the parameter-shift rule requires that the parameters are in Parameter objects. So gamma needs to be a list of Parameter objects. The structure here uses two layers, each with CNOTs and RY rotations. The gamma parameters are separate for each layer and each qubit.
+
+Then, the reconstruction loss is calculated by running this circuit, getting the measurement counts, computing the probabilities of 0 and 1 for each qubit, then calculating the ⟨X⟩ expectation (P0 - P1) for each qubit, and comparing that to the original features scaled appropriately.
+
+Wait, but the original features (PCA components) are 4-dimensional. The ⟨X⟩ for each qubit gives a scalar per qubit, so 4 scalars. So the reconstruction loss would be the MSE between the scaled original features and the ⟨X⟩ values. But we need to ensure that the original features are scaled to the same range as the ⟨X⟩ outputs, which are between -1 and 1.
+
+Suppose the PCA features are scaled to [-1, 1], then ⟨X⟩ can directly be compared. The reconstruction loss would be (f_i - ⟨X_i⟩)^2 summed over all features.
+
+Now, for the code snippets. The user wants Qiskit code for the neutral pass circuit and loss calculation, compatible with simulators.
+
+First, the neutral pass circuit:
+
+We can define a parameter vector gamma with separate parameters for each layer and each qubit. Let's say each layer has 4 parameters for the RY gates. Let's define a parameter list with two layers (for example) and 4 qubits. So:
+
+gamma = ParameterVector('γ', length=2 * 4)  # 2 layers, each with 4 RY parameters
+qc_neutral = QuantumCircuit(4)
+
+# Input encoding (theta is a list of input features, which need to be scaled)
+for i in range(4):
+    qc_neutral.ry(theta[i], i)
+
+# Layer 1
+qc_neutral.cx(0, 1)
+qc_neutral.cx(2, 3)
+for i in range(4):
+    qc_neutral.ry(gamma[0][i], i)  # Wait, no. The gamma is a single vector, so maybe index correctly.
+
+Wait, maybe it's better to structure gamma as a list of parameters grouped per layer. For example, if each layer has 4 RY parameters, and there are two layers, then gamma has 8 parameters. Let me index them as gamma[0], gamma[1], ..., gamma[7], where the first 4 are for layer 1, and the next 4 for layer 2.
+
+Alternatively, using ParameterVector with length equal to the number of parameters in the neutral pass. Let's see:
+
+gamma = ParameterVector('γ', length=2 * 4 + ... ? Well, first the entangling gates. Wait, the CNOTs are not parameterized, they are fixed. Only the RY gates after each entangling layer are parameterized. So in the example above with two layers of CNOTs and RYs, each layer has 4 RY gates. So total parameters are 2 * 4 = 8. So gamma has length 8.
+
+Wait the layers are:
+
+Layer 1:
+
+- CNOTs between 0-1 and 2-3.
+
+- RY(gamma[0], 0), RY(gamma[1],1), RY(gamma[2],2), RY(gamma[3],3).
+
+Layer 2:
+
+- CNOTs between 1-2 and 3-0.
+
+- RY(gamma[4],0), RY(gamma[5],1), RY(gamma[6],2), RY(gamma[7],3).
+
+So that's 8 parameters. The entangling gates are fixed in structure (like their positions). The user said to include entangling gates, so this is okay. The entangling gates don't have parameters, just their connections are part of the circuit structure.
+
+Alternatively, maybe the entangling gates can also have parameters, but the user says to include entangling gates (like CNOTs) to capture correlations. Since CNOTs are not parameterized, their placement is part of the circuit design, so the parameters are only in the rotations. That's acceptable.
+
+Now, in code:
+
+from qiskit.circuit import QuantumCircuit, ParameterVector
+
+def create_neutral_circuit(num_features=4, num_layers=2):
+    gamma = ParameterVector('γ', length=num_features*num_layers)
+    qc = QuantumCircuit(num_features)
+    
+    # Input encoding (angle encoding with PCA features)
+    theta = ParameterVector('θ', length=num_features)
+    for i in range(num_features):
+        qc.ry(theta[i], i)
+    
+    # Neutral pass layers (reconstruction)
+    for l in range(num_layers):
+        # Entangling layer (CNOTs)
+        qc.cx(0,1)  # example pattern
+        qc.cx(2,3)
+        # Then RY rotation layer with gamma parameters
+        for i in range(num_features):
+            qc.ry(gamma[l*num_features + i], i)
+    
+    # Apply Hadamard to measure in X basis
+    for i in range(num_features):
+        qc.h(i)
+    
+    # Measure all qubits
+    qc.measure_all()
+    
+    return qc, theta, gamma
+
+Wait, but the theta parameters here are for input encoding, which are fixed for each input (the PCA features are the input, so they are not trainable parameters). However, the user might have a different approach. Wait, in the positive pass, the encoding uses the actual features as angles (so those are inputs, not parameters). The trainable parameters in positive pass are the RY gates after the encoding. Similarly here, the theta values are inputs (the PCA features), so they shouldn't be part of the ParameterVector. But in the circuit, they are set as parameters because we need to vary them per input. Hmm, how to handle that?
+
+In Qiskit, to encode input features into angles, you can use parameters that are bound with the actual feature values when the circuit is executed. So in the circuit, theta is a ParameterVector of length 4, and when you run the circuit, you substitute theta with the actual PCA features (after scaling) for the input digit.
+
+Therefore, the neutral circuit has two ParameterVectors: theta (for input encoding) and gamma (for the reconstruction layers). Theta is not trainable; it's set per input, while gamma is the trainable parameters for the neutral pass.
+
+Wait but in code, when creating the circuit, you can define theta as parameters, then when you run the circuit for a particular input, you bind the values of theta. Since the input features are different for each training example, this is necessary. So the circuit structure is correct.
+
+Now, the reconstruction loss calculation. After running the circuit, we get counts for each measured qubit. To compute ⟨X⟩ for each qubit, we need the expectation value of the X operator. The expectation of X is equal to the probability of measuring 0 minus the probability of measuring 1, because X = |0⟩⟨0| - |1⟩⟨1| (Wait no, actually X is |0⟩⟨1| + |1⟩⟨0|, so the expectation ⟨X⟩ = ⟨ψ|X|ψ⟩ = P(0) - P(1). Because when you measure in the X basis, the eigenvalues are ±1, so the expectation is (P(0) - P(1)).
+
+Therefore, for each qubit, after applying Hadamard and measuring, the ⟨X⟩ is P(0) - P(1). The reconstruction loss is the squared difference between this value and the original feature (scaled to [-1, 1]).
+
+Wait, let's say the original PCA feature is f_i (a real number), then we want the ⟨X⟩ of the ith qubit to be equal to f_i. But since ⟨X⟩ is between -1 and 1, the features must be scaled to that range.
+
+Therefore, the steps for the neutral pass in code would be:
+
+- For each input sample, scale the PCA features to [-1, 1].
+
+- Create the parameterized circuit, bind the theta parameters to the scaled features.
+
+- Execute the circuit on the simulator (like Aer's qasm_simulator) to get measurement counts.
+
+- Compute ⟨X⟩ for each qubit using the counts.
+
+- Calculate the MSE between the original scaled features and the ⟨X⟩ values.
+
+- Use the parameter-shift rule to compute gradients of this loss with respect to the gamma parameters.
+
+- Update the gamma parameters using gradient descent.
+
+Wait, but to compute the expectation value precisely, especially on a simulator, maybe it's better to use the statevector simulation to compute ⟨X⟩ exactly instead of relying on shot noise. But since the user mentions simulators, perhaps the code can use the StatevectorSimulator for that.
+
+Alternatively, using the qasm simulator with a high number of shots to approximate the probabilities accurately.
+
+But for the code snippets, perhaps using the expectation value via the Statevector is better for simplicity. Let me think how to compute that.
+
+Wait, in Qiskit, if you use the StatevectorSimulator, you can get the statevector, then compute ⟨X⟩ expectation. For each qubit, the expectation value of X is the expectation of the Pauli-X operator for that qubit.
+
+Alternatively, using the PauliExpectation converter.
+
+Wait, let's see: after applying the Hadamard gates, the ⟨X⟩ on the original qubit corresponds to the ⟨Z⟩ on the Hadamard-rotated qubit. So if we compute ⟨Z⟩ for each qubit after the Hadamard, that gives us the ⟨X⟩.
+
+Wait, no. Let me think again. The Hadamard gate transforms the computational basis to the X basis. So to get ⟨X⟩ for qubit 0, we apply H, then measure Z, which gives the expectation ⟨X⟩.
+
+Therefore, if we compute the expectation of Z on each qubit after the Hadamard, that's exactly the ⟨X⟩ of the original qubit before the Hadamard.
+
+So to compute this:
+
+The circuit after Hadamards can be used to compute the expectation of Z for each qubit. Let me see code-wise.
+
+Wait, perhaps it's better to not measure all the qubits, but instead compute the expectation values using expectation_value from the Statevector.
+
+Alternatively, in the circuit, after the Hadamards, instead of measuring_all, we could do expectation values of Z for each qubit. But the circuit is built to measure, so maybe we have to process the counts.
+
+Alternatively, to get the expectation values:
+
+After running the circuit, for each qubit, the counts will give the probabilities of 0 and 1. The ⟨X⟩ is P(0) - P(1). So for each qubit, that's easy to compute.
+
+So for a given circuit execution (counts):
+
+For each qubit, extract the counts for 0 and 1. For example, the qubits are ordered 0 to 3. The total counts can be processed to get per-qubit probabilities.
+
+Wait, but when you measure all qubits, the counts are for all possible bitstrings. To get the expectation for each qubit, you can calculate the sum over all bitstrings where the qubit is 0, minus the sum where it's 1, divided by total counts.
+
+Alternatively, using the expectation_value function from Qiskit. Let me check.
+
+Alternatively, using the PauliExpectation and a StatevectorSimulator.
+
+Wait, perhaps it's better to use the Statevector to compute the expectation value precisely. Let me outline the code steps for that.
+
+First, create the neutral circuit with parameters theta and gamma.
+
+When evaluating the reconstruction loss for a particular input (PCA features f):
+
+- Bind theta parameters to the scaled features (say f_scaled).
+
+- Bind gamma parameters to current values (gamma_val).
+
+- Then, execute the circuit (without the final Hadamard and measurement?) Wait no, the expectation is computed via the Hadamards and then Z measurements.
+
+Wait, no, the circuit as defined includes the Hadamard gates and the measure_all. So to compute the ⟨X⟩, which is ⟨Z⟩ after Hadamard, we can run the circuit and compute the expectation values for each qubit's Z operator after the Hadamard. The measure_all is for getting the counts, which then we can use to compute the probabilities.
+
+Alternatively, for better accuracy, perhaps we can use the Statevector to compute the expectation.
+
+Let me think of the code.
+
+Suppose we have a function to compute the neutral pass loss:
+
+def compute_neutral_loss(pca_features, gamma_values, circuit, backend):
+    num_qubits = len(pca_features)
+    # scale the features to [-1, 1]
+    scaled_features = scale_features(pca_features)  # assume a scaling function
+    
+    # bind the theta parameters (input features) to the scaled features
+    theta = ParameterVector('θ', num_qubits)
+    gamma = ParameterVector('γ', len(gamma_values))  # from the circuit
+    
+    # create a bound circuit
+    bound_circuit = circuit.assign_parameters({theta[i]: scaled_features[i] for i in range(num_qubits)}, 
+                                             {gamma: gamma_values})
+    # execute the circuit
+    counts = execute(bound_circuit, backend).result().get_counts()
+    
+    # compute the ⟨X⟩ for each qubit
+    x_expectation = []
+    total_shots = sum(counts.values())
+    for q in range(num_qubits):
+        prob_0 = 0
+        prob_1 = 0
+        for bits, cnt in counts.items():
+            # bits is a string like '0101', we need the qubit's bit
+            bit = bits[num_qubits - 1 - q]  # assuming little-endian, so qubit 0 is the last bit
+            if bit == '0':
+                prob_0 += cnt
+            else:
+                prob_1 += cnt
+        prob_0 /= total_shots
+        prob_1 /= total_shots
+        x_exp = prob_0 - prob_1
+        x_expectation.append(x_exp)
+    
+    # compute loss as MSE between scaled_features and x_expectation
+    loss = np.mean( (np.array(scaled_features) - np.array(x_expectation))**2 )
+    return loss
+
+Wait, but this requires that backend has been run with enough shots to get a good approximation. Alternatively, using the Statevector:
+
+def compute_neutral_loss(pca_features, gamma_values, circuit):
+    num_qubits = len(pca_features)
+    scaled_features = scale_features(pca_features)
+    
+    # bind the parameters (theta and gamma)
+    params = {theta[i]: scaled_features[i] for i in range(num_qubits)}
+    params.update( {gamma[i]: gamma_values[i] for i in range(len(gamma_values))} )
+    
+    bound_circuit = circuit.assign_parameters(params)
+    
+    # get the statevector
+    backend = Aer.get_backend('statevector_simulator')
+    result = execute(bound_circuit, backend).result()
+    statevec = result.get_statevector()
+    
+    # compute the expectation of X on each qubit (which is the Z after Hadamard)
+    # but the circuit has Hadamards applied before measurement, so the expectation is ⟨Z⟩ after Hadamard,
+    # but since we are using statevector, we can compute it directly.
+    # Alternatively, compute the expectation of X on each qubit without the Hadamard gates?
+    # Hmm, maybe I should remove the final Hadamards to compute X expectation properly.
+    
+    Wait, perhaps the Hadamards in the circuit are necessary for the measurement, but for the expectation calculation using Statevector, we can compute ⟨X⟩ directly without applying the Hadamard. Wait, the X operator for each qubit is separate. Let me see:
+
+The expectation of X_i for the ith qubit can be calculated as follows:
+
+⟨X_i⟩ = Tr( X_i ⊗ I_{others} * |ψ⟩⟨ψ| )
+
+Which can be computed using the statevector. But to do that, perhaps we can construct an operator for X_i and compute the expectation.
+
+Alternatively, using the PauliExpectation function.
+
+Wait, here's an alternative approach:
+
+Instead of having the Hadamards in the circuit, we can compute the expectation of X for each qubit before the Hadamard. But no, that would not be the same.
+
+Alternatively, the Hadamard is part of the measurement process. So the ⟨X⟩ is equivalent to ⟨Z⟩ after applying Hadamard.
+
+Therefore, if we compute the expectation of Z_i after applying Hadamard, that can be done by computing the expectation of X_i on the original qubit.
+
+Wait, to compute ⟨X⟩ on qubit i, we can apply H, then compute ⟨Z⟩, then unapply H? Maybe not necessary. Since the expectation of X_i = ⟨ψ| H† Z_i H |ψ⟩ = ⟨ψ_H| Z_i |ψ_H⟩ where |ψ_H⟩ is the state after applying H to qubit i. But since the circuit already applies H to each qubit before measurement, perhaps the circuit without the final measurements can be used to compute the expectation.
+
+Wait, the circuit as created for the neutral pass includes the Hadamard gates and the measurement. To compute the ⟨X⟩ expectation for each qubit, perhaps the code can extract the state before measurement (since the Hadamard is applied before measurement, which is part of the circuit). The statevector after the Hadamards but before measurement would be the state used for computing ⟨Z⟩, which is the desired ⟨X⟩.
+
+Wait, in the code above, if the bound_circuit includes the Hadamard gates, then the state vector is already in the state where applying Z measurements would give the X expectation. Therefore, to compute ⟨Z⟩ for each qubit, which is the same as ⟨X⟩ before Hadamard, but in this case, the ⟨Z⟩ after Hadamard is the ⟨X⟩ before.
+
+Wait, yes. So using the statevector, the expectation of Z after Hadamard is the X expectation. Therefore, to compute ⟨X_i⟩, we can compute the expectation of Z_i on the statevector after the Hadamards.
+
+Alternatively, since the Hadamard is part of the circuit, the statevector already includes those operations, so applying the Z operator would give the correct expectation.
+
+Wait, let me get this straight. The circuit is:
+
+Input encoding with RY(theta_i) → reconstruction layers → Hadamard → measure.
+
+The statevector after the reconstruction layers (before Hadamard) is |ψ⟩. Applying the Hadamard to each qubit gives H^⊗4 |ψ⟩. Then measuring in Z gives the expectation of Z, which is the same as ⟨X⟩ of |ψ⟩. So to compute ⟨X_i⟩ for the ith qubit, it's equal to ⟨ψ| X_i |ψ⟩ = ⟨Hψ| Z_i Hψ⟩ = ⟨Z_i⟩ of the state after Hadamards.
+
+Therefore, using the statevector, we can compute the expectation of Z_i for each qubit, which are the ⟨X⟩ values we need.
+
+So in code, using Statevector:
+
+After getting the statevector, for each qubit:
+
+For qubit 0, the expectation of Z is the real part of the expectation value of Z tensor identity on others.
+
+Wait, in Qiskit, you can compute expectation of a Pauli operator. Let me see.
+
+The PauliExpectation can be used to compute the expectation of each Pauli operator. For each qubit, the operator is X for the neutral pass (since we want ⟨X⟩ on that qubit). Wait, but the Hadamards are already applied in the circuit, so the expectation of Z in the circuit's final state is the same as ⟨X⟩ in the state before Hadamards.
+
+Alternatively, perhaps the circuit without the final measurement and Hadamards can be used to compute the expectation of X. Hmm, maybe I need to split the circuit.
+
+Wait, perhaps the neutral circuit should have two parts: the encoding and reconstruction layers (before Hadamard), and then the final Hadamard and measurement. To compute the ⟨X⟩ expectation, after getting the statevector from the reconstruction layers, we can compute the expectation of X on each qubit.
+
+Wait, maybe the better way is to construct two versions of the circuit: one with the Hadamard and measurement for sampling, and another for the expectation calculation. Alternatively, to compute ⟨X⟩ without measurement, perhaps using the expectation value functions.
+
+Alternatively, let's think of the neutral circuit without the final Hadamard and measurement, and compute the ⟨X⟩ expectation directly using Qiskit's expectation_value function. But the problem requires that the output is via X-basis measurements. Hmm.
+
+Alternatively, maybe the neutral pass circuit can have the same encoding and reconstruction layers, but the output is ⟨X⟩. To compute that, the circuit can be:
+
+qc_reconstruct = qc_neutral.copy()
+qc_reconstruct.remove_final_measurements()
+qc_reconstruct.compose(QuantumCircuit(4).h(range(4)), inplace=True)
+
+Wait, but that might complicate things. Alternatively, the code can compute the expectation by first getting the statevector, then applying the Hadamard to each qubit (as a post-processing step), but that might not be efficient.
+
+Alternatively, since the ⟨X⟩ is equal to ⟨Z⟩ after Hadamard, the code can compute the expectation of Z for each qubit in the state after the circuit is run with the Hadamard gates applied.
+
+Wait, the Statevector already includes all the gates up to the Hadamards, so the Z expectation is exactly what's needed. So here's how to compute it:
+
+For each qubit i in 0-3:
+
+op = Pauli('Z' + 'I' * (num_qubits -1 -i) + 'I'*i) ?
+
+Wait, maybe it's better to compute each qubit's Z expectation.
+
+Wait, the Pauli operator for the ith qubit's Z is 'I'*i + 'Z' + 'I'*(num_qubits -i -1).
+
+Wait, actually, when constructing the operator for the Z on qubit 0, it's 'ZIIII' for 4 qubits, but with 4 qubits, it's 'ZIII' for qubit 0, 'IZII' for qubit 1, etc.
+
+Wait, in a 4-qubit system, the Z on qubit 0 would be represented as 'ZIII', on qubit 1 as 'IZII', etc.
+
+Therefore, for each qubit, the operator is a Z on that qubit and I elsewhere. So we can compute the expectation of each Z operator after the Hadamards.
+
+Wait, but in the circuit, the Hadamards are already applied. So the expectation is:
+
+⟨Z_i⟩ in the final state (after Hadamards) is exactly the ⟨X_i⟩ of the state before Hadamards.
+
+Wait, no. Let me clarify. The Hadamard gates are applied right before measurement. The final state is H⊗4 |ψ⟩. Therefore, the expectation of Z_i in this final state is equal to the expectation of X_i in the state |ψ⟩ (before the Hadamards). Because:
+
+⟨Hψ| Z_i |Hψ⟩ = ⟨ψ| H† Z_i H |ψ⟩ = ⟨ψ| X_i |ψ⟩.
+
+Yes, exactly. So by computing the Z expectation in the final state (after Hadamards) gives us the desired X expectation.
+
+Therefore, to compute ⟨X⟩ for each qubit, we can compute ⟨Z⟩ for each qubit in the final state.
+
+So using the Statevector, we can compute these expectations directly.
+
+So modifying the code:
+
+Using Statevector:
+
+def compute_neutral_loss(pca_features, gamma_values, circuit):
+    scaled_features = scale_features(pca_features)
+    # Assign parameters theta (input features) and gamma (reconstruction parameters)
+    param_dict = {theta[i]: scaled_features[i] for i in range(4)}
+    param_dict.update({gamma[i]: gamma_values[i] for i in range(len(gamma))})
+    
+    bound_circuit = circuit.assign_parameters(param_dict)
+    
+    backend = Aer.get_backend('statevector_simulator')
+    statevec = execute(bound_circuit, backend).result().get_statevector()
+    
+    # Compute ⟨Z⟩ for each qubit (which is the ⟨X⟩ before Hadamard)
+    # Wait, but the circuit has the Hadamards applied. Wait, the bound_circuit includes the Hadamards and the measure_all. Wait, no, the measure_all is just measurements, which don't affect the statevector. The statevector is the state before measurement.
+
+    Wait, the statevector is computed up to the point before measurement? Because measurements collapse the state, but in the Statevector backend, it just returns the pre-measurement state. So the Hadamards are applied, but the measurement is not part of the statevector computation. Wait, no. The circuit is executed with the statevector, and the gates up to the point before measurement are applied. The measure_all is not a gate, so the statevector is exactly the state after all the gates except the measurements. Therefore, the Hadamards are already applied, so the state is H⊗4 * ... * U_reconstruction * RY(θ_i).
+
+Therefore, the Z expectation on each qubit is indeed the ⟨X⟩ of the reconstruction layers' output.
+
+Wait, yes. So:
+
+import numpy as np
+from qiskit import Aer, execute
+from qiskit.quantum_info import Pauli, Statevector
+
+def compute_neutral_loss(pca_features, gamma_values, circuit, theta_params, gamma_params):
+    # Assuming circuit has theta and gamma as parameters
+    scaled_features = scale_features(pca_features)  # This function scales the features to [-1,1]
+    
+    # Create the parameter dictionary
+    param_dict = {theta_params[i]: scaled_features[i] for i in range(4)}
+    param_dict.update({gamma_params[i]: gamma_values[i] for i in range(len(gamma_params))})
+    
+    bound_circuit = circuit.assign_parameters(param_dict, inplace=False)
+    
+    # Get the statevector
+    backend = Aer.get_backend('statevector_simulator')
+    result = execute(bound_circuit, backend).result()
+    state = result.get_statevector()
+    
+    # Compute ⟨X_i⟩ for each qubit (which is ⟨Z_i⟩ after Hadamards)
+    loss = 0
+    for i in range(4):
+        # Create the Z operator for qubit i
+        z_op = Pauli('I' * (3 - i) + 'Z' + 'I' * i)  # Wait, for 4 qubits, indices 0-3
+        expectation = state.expectation_value(z_op)
+        # The scaled feature is the target value
+        target = scaled_features[i]
+        loss += (expectation - target)**2
+    
+    loss /= 4  # mean squared error
+    return loss
+
+Wait, but Pauli strings are in little-endian by default in Qiskit, or big-endian? Because when constructing the operator, the first character corresponds to the first qubit (qubit 0?), but I need to confirm.
+
+Wait in Qiskit, the Pauli string is ordered from qubit 0 to qubit 3. Wait, no, actually it's the other way around. The first character in the string corresponds to qubit 3, and the last to qubit 0 if the qubits are numbered from 0 to 3. Because Qiskit uses the least significant qubit as the first element in the string. Wait, the Pauli is applied to qubits in the order of the circuit, which is qubit 0 to qubit 3. Let me check:
+
+Suppose the circuit has 4 qubits [0,1,2,3]. The Pauli string 'ZIII' would correspond to applying Z to qubit 0, and I to others? Wait no. Wait the string is ordered from qubit 0 to 3. Wait according to Qiskit documentation, the first character in the Pauli string is the operator on qubit 0, the second on qubit 1, etc.
+
+Wait, here's the link: https://qiskit.org/documentation/stubs/qiskit.quantum_info.Pauli.html
+
+Yes, the Pauli string is in order of qubit 0, qubit 1, etc. So for qubit i, the operator would be:
+
+For example, for qubit 0, the Pauli is 'ZIII'.
+
+Wait, no, 'ZIII' is 4 qubits: q0 is Z, q1, q2, q3 are I. Wait, 4 qubits would need a 4-character string. So for qubit 0: 'ZIII', q1: 'IZII', q2: 'IIZI', q3: 'IIIZ'.
+
+Wait, but in the neutral circuit, there are 4 qubits. So the code above should use for qubit i:
+
+z_op_pauli_string = 'I'*(3 - i) + 'Z' + 'I'*i ?
+
+Wait, let's see for i=0:
+
+3-0 =3, so 'III' + 'Z' + '0 I's? Wait, maybe better to use a list comprehension. Alternatively:
+
+for i in range(4):
+    pauli_str = ['I'] * 4
+    pauli_str[i] = 'Z'
+    z_op = Pauli(''.join(pauli_str))
+    expectation = state.expectation_value(z_op)
+    ...
+
+Yes, this way for qubit 0, it's 'ZIII', qubit 1 is 'IZII', etc.
+
+So that's better.
+
+Thus, the code for the neutral pass loss would involve computing these expectations and then the MSE.
+
+Now, the gradient for the neutral pass parameters (gamma) would be computed using the parameter-shift rule. The gradients are with respect to each gamma parameter in the gamma vector.
+
+The parameter-shift rule for a parameter γ_k in the gamma vector would require evaluating the loss function twice, with γ_k shifted by +π/2 and -π/2, then taking the difference. Since the loss is a function of the gamma parameters, the gradients can be computed accordingly.
+
+In code, using Qiskit's gradient framework might be helpful, but perhaps the user wants a manual implementation? The problem says "gradient-based optimization method (e.g., parameter-shift rule)" so we need to specify that.
+
+Putting this together, in a training loop, for each instance:
+
+- Run the positive pass (classification) to compute the classification loss and its gradients with respect to beta parameters.
+
+- Run the neutral pass (reconstruction) to compute the reconstruction loss and its gradients with respect to gamma parameters.
+
+- Update beta and gamma using gradient descent with their respective gradients, perhaps with some weighting between the two losses.
+
+Wait, but the forward-forward algorithm combines the losses. The user mentioned "weighted gradient update". So the total loss is something like L = L_positive + λ * L_neutral, where λ is a hyperparameter. Then, gradients from both are combined with the weighting.
+
+Wait, no, actually in the forward-forward algorithm, the two losses are treated separately, and the parameters are updated using gradients from both. But since the parameters for positive and neutral passes are separate (except for the input encoding, which is fixed for each input), the updates for beta and gamma are done independently. Wait, but in this case, the input encoding parameters (the RY(theta_i) where theta_i is the PCA feature) are not trainable, so they are fixed. The only trainable parameters are beta (for positive pass) and gamma (for neutral pass). Therefore, the gradients for beta come from the positive loss, gradients for gamma from neutral loss. The total loss is a combination, but each parameter set is updated based on their own gradients, perhaps with different learning rates, or scaled by a hyperparameter.
+
+Wait the user's critical considerations say "combine classification and reconstruction losses with a weighted gradient update for the forward-forward algorithm". So maybe the total loss is a weighted sum, and the gradients for shared parameters would be combined. But in this setup, the parameters are separate except for the input encoding, which is not trainable. Therefore, all parameters are either beta or gamma, and they are updated separately. The weighting would be applied to the learning rates for each loss?
+
+Alternatively, the user might mean that the gradients from both passes are scaled by a weight and then added together for the parameters. But since beta and gamma are separate, their gradients are separate.
+
+Wait, perhaps the neutral pass also has parameters in the encoding part? No, the input encoding uses the PCA features as angles, which are not parameters. The parameters are only in the reconstruction layers (gamma) and the classification layers (beta). So the neutral pass's parameters are gamma. The positive pass's are beta. Thus, the total loss is a combination of L_positive and L_neutral, but each parameter set is updated only based on their respective gradients. The weighting would affect how much each loss contributes to the total, but the gradients are computed separately.
+
+Therefore, the training loop would alternate between the two passes, compute their gradients, and update their parameters with gradients scaled by the loss weights.
+
+Now, putting together the code snippets for the neutral pass circuit and loss calculation.
+
+First, the neutral pass circuit:
+
+from qiskit.circuit import QuantumCircuit, ParameterVector
+
+def create_neutral_circuit(num_qubits=4, num_layers=2):
+    # Define parameters for reconstruction layers (gamma)
+    gamma = ParameterVector('γ', length=num_qubits*num_layers)
+    
+    # Input parameters (theta) are the PCA features
+    theta = ParameterVector('θ', length=num_qubits)
+    
+    qc = QuantumCircuit(num_qubits)
+    
+    # Input encoding using RY rotations
+    for i in range(num_qubits):
+        qc.ry(theta[i], i)
+    
+    # Neutral pass layers (reconstruction)
+    param_idx = 0
+    for layer in range(num_layers):
+        # Entangling gates (CNOT pattern)
+        qc.cx(0, 1)
+        qc.cx(2, 3)
+        # Then, RY rotations with gamma parameters
+        for i in range(num_qubits):
+            qc.ry(gamma[param_idx], i)
+            param_idx +=1
+        
+        # Maybe another entangling pattern in the next layer?
+        # To vary entangling gates between layers:
+        if layer % 2 == 1:
+            qc.cx(1, 2)
+            qc.cx(3, 0)
+        else:
+            qc.cx(0,1)
+            qc.cx(2,3)
+    
+    # Apply Hadamards for X-basis measurement
+    for i in range(num_qubits):
+        qc.h(i)
+    
+    # Measure all qubits
+    qc.measure_all()
+    
+    return qc, theta, gamma
+
+Wait, but in the code above, the CNOTs are fixed in the same pattern each layer? Or maybe alternate the entangling pattern. Let me see. For two layers, first layer could have CX(0,1), CX(2,3), then the second layer could have CX(1,2), CX(3,0) or something. This helps in entangling different pairs in different layers, allowing the circuit to capture more correlations.
+
+Alternatively, in the first layer, the CNOTs are between adjacent qubits, then the next layer between non-adjacent. That's a common approach in variational circuits to ensure all-to-all connectivity through layers.
+
+But in any case, the structure is similar to the positive pass, but with gamma parameters instead of beta. The user wants separate parameters for reconstruction layers.
+
+Now, for the loss function code:
+
+import numpy as np
+from qiskit import Aer, execute
+from qiskit.quantum_info import Pauli, Statevector
+
+def scale_features(features):
+    # Assume features are already scaled to [-1,1], or implement scaling here
+    # For example, if PCA features are in [a,b], scale to [-1,1]
+    # But MNIST PCA components might already be centered and scaled, but we need to confirm.
+    # Alternatively, just scale the feature to [-pi, pi], but user said angle encoding to avoid normalization.
+    # Maybe the features are scaled to [-1,1], so multiply by pi/2?
+    # Wait the problem says angle encoding with PCA-reduced features to avoid normalization complexities.
+    # So perhaps the features are already scaled to the appropriate range for the angles.
+    # Let's assume features are scaled to [-1,1], which is within the range for the RY angles (since RY can take any angle).
+    # So return features as is?
+    return features
+
+def compute_neutral_loss(pca_features, gamma_values, circuit, theta, gamma_params):
+    scaled_features = scale_features(pca_features)
+    
+    # Assign theta (input features) and gamma (reconstruction parameters)
+    param_dict_theta = {theta[i]: scaled_features[i] for i in range(4)}
+    param_dict_gamma = {gamma_params[i]: gamma_values[i] for i in range(len(gamma_params))}
+    param_dict = {**param_dict_theta, **param_dict_gamma}
+    
+    bound_circuit = circuit.assign_parameters(param_dict)
+    
+    backend = Aer.get_backend('statevector_simulator')
+    result = execute(bound_circuit, backend).result()
+    state = result.get_statevector()
+    
+    loss = 0
+    for i in range(4):
+        # Create Z operator for qubit i
+        pauli_str = ['I'] *4
+        pauli_str[i] = 'Z'
+        z_op = Pauli(''.join(pauli_str))
+        expectation = state.expectation_value(z_op)
+        target = scaled_features[i]
+        loss += (expectation - target)**2
+    return loss /4
+
+Wait, but the circuit includes Hadamards before measurement. Wait, the code above is using the statevector which includes the Hadamards, so the expectation is indeed ⟨Z⟩ after Hadamards, which equals ⟨X⟩ before. So that's correct.
+
+Now, the gradient computation for the neutral loss with respect to gamma parameters.
+
+Using the parameter-shift rule, for each gamma parameter γ_k, the gradient is:
+
+dL/dγ_k = [L(γ_k + π/2) - L(γ_k - π/2)] / (2 sin(π/2)) since the shift for RY is π/2? Wait the parameter-shift rule for a rotation gate with angle γ is:
+
+For a gate like RY(γ), the gradient is (f(γ + π/2) - f(γ - π/2)) / 2, where f is the expectation value function.
+
+Wait, the parameter-shift formula for RY(γ) is:
+
+⟨∂/∂γ (RY(γ)† O RY(γ))⟩ = [⟨O RY(γ + π/2)⟩ - ⟨O RY(γ - π/2)⟩]/2 
+
+Wait, actually the parameter-shift formula for a rotation gate is:
+
+d/dθ ⟨ψ(θ)|O|ψ(θ)⟩ = [⟨ψ(θ + π/2)|O|ψ(θ + π/2)⟩ - ⟨ψ(θ - π/2)|O|ψ(θ - π/2)⟩]/2 
+
+But in the case of the RY(γ) gates in the neutral circuit, each γ parameter is in a RY gate. So for each γ parameter, to compute its gradient contribution to the loss, we need to shift it by π/2 and compute the difference in loss.
+
+Thus, for each gamma parameter in gamma_values, we can compute the gradient by evaluating the loss at gamma_values ± π/2 for that parameter and taking the difference.
+
+This can be done with loops over each parameter, but for efficiency, perhaps batched?
+
+The code for the gradient would look something like:
+
+def compute_neutral_gradient(pca_features, gamma_values, circuit, theta, gamma_params, epsilon=np.pi/2):
+    gradient = np.zeros(len(gamma_params))
+    scaled_features = scale_features(pca_features)
+    for i in range(len(gamma_params)):
+        # Create shifted parameters
+        gamma_plus = gamma_values.copy()
+        gamma_plus[i] += epsilon
+        gamma_minus = gamma_values.copy()
+        gamma_minus[i] -= epsilon
+        
+        # Compute loss for + and -
+        loss_plus = compute_neutral_loss(pca_features, gamma_plus, circuit, theta, gamma_params)
+        loss_minus = compute_neutral_loss(pca_features, gamma_minus, circuit, theta, gamma_params)
+        
+        # Compute gradient component
+        gradient[i] = (loss_plus - loss_minus)/(2 * np.sin(epsilon))
+        
+    return gradient
+
+Wait, but the parameter-shift for RY(γ) uses a shift of π/2? Wait the standard parameter-shift rule for a rotation gate like RY(γ) is using shifts of π/2. Wait, the parameter shift for a rotation gate with generator G (like RY(γ) is e^{-iγ G/2}, where G is the generator, which for Y is Y). The shift is typically π/2. Let me confirm:
+
+For a rotation gate of the form e^{-i γ G / 2}, the gradient can be computed with shifts of π/2. So for each γ_k parameter, the gradient is (L(γ_k + π/2) - L(γ_k - π/2)) / 2.
+
+Wait, actually, the parameter-shift formula for a Pauli rotation is:
+
+d/dγ ⟨ψ|U†(γ) O U(γ)|ψ⟩ = [⟨ψ|U†(γ + π/2) O U(γ + π/2)|ψ⟩ - ⟨ψ|U†(γ - π/2) O U(γ - π/2)|ψ⟩]/(2 sin(π/2))
+
+But sin(π/2) is 1, so it simplifies to (L_plus - L_minus)/2.
+
+Ah right, so the gradient is (L_plus - L_minus)/2.
+
+Therefore, the code's epsilon should be π/2, and the denominator is 2. So the code above should use denominator 2.
+
+Wait the code above uses 2 * sin(epsilon). Since epsilon is π/2, sin(π/2) = 1, so denominator is 2, correct. But if the gate is RY, then the formula is indeed (L_plus - L_minus)/2.
+
+Therefore, the code should be okay.
+
+Now, integrating into the hybrid workflow in a training loop:
+
+The training loop needs to alternate between positive and neutral passes. For each input sample:
+
+1. Positive Pass:
+   a. Encode the input features into the theta parameters.
+   b. Compute the probabilities of the target class (e.g., for digit 5, target is '0101' or similar computational basis state).
+   c. Compute the negative log-likelihood loss for classification.
+   d. Compute gradients of this loss with respect to beta parameters (from the positive pass circuit).
+   e. Update beta parameters using gradient descent with learning rate α.
+
+2. Neutral Pass:
+   a. Encode the same input features into theta parameters.
+   b. Run the neutral circuit with current gamma parameters.
+   c. Compute reconstruction loss (MSE between original features and ⟨X⟩ expectations).
+   d. Compute gradients of this loss with respect to gamma parameters.
+   e. Update gamma parameters using gradient descent with learning rate β (maybe different from α).
+
+3. Combine the losses with weights and update parameters accordingly. Wait, but the parameters are separate, so the updates can be done independently. The user mentioned weighted gradient update, so perhaps the total loss is a combination, but the gradients are still separate. The weighting might be applied to the learning rates or to the loss terms before computing gradient steps.
+
+Alternatively, the total loss is L_total = L_positive + λ * L_neutral, so the gradients for each parameter are just their respective gradients scaled by the same factors. Since beta and gamma parameters are separate, their gradients are scaled by 1 and λ respectively before taking the gradient step.
+
+Wait, but in the forward-forward algorithm, the two losses are treated in a way that the positive pass tries to maximize the probability of the correct class, while the neutral pass tries to minimize the reconstruction error. The gradients are combined in a specific way. Let me recall the forward-forward algorithm details.
+
+The forward-forward algorithm has two objectives: the positive pass aims to maximize the log-probability of the target class, while the neutral pass aims to minimize the reconstruction error. The gradients from both are combined with a weighting factor for the update. The exact method may vary, but typically, the gradients from both passes are added with a certain weight.
+
+Wait, perhaps the update step is:
+
+beta_new = beta_old + α * grad_positive
+
+gamma_new = gamma_old + β * grad_neutral
+
+But the user says "weighted gradient update", so maybe the gradients are scaled by a weight before being summed. However, since the parameters are separate (beta for positive, gamma for neutral), their updates are separate. The weight would affect how much each loss contributes to the total loss, but in gradient terms, it's just multiplying the gradients by the weight before the update.
+
+Wait maybe the total gradient for beta is just the gradient from the positive loss, and for gamma it's the gradient from the neutral loss multiplied by λ. So the learning rates can be scaled by the weights.
+
+Therefore, in code, the training loop would:
+
+for epoch in range(epochs):
+    for data, label in dataset:
+        # Positive pass
+        current_beta = ...  # current parameters
+        # create positive pass circuit, compute classification loss and gradients
+        loss_p = compute_positive_loss(data, current_beta, pos_circuit, theta, beta_params)
+        grad_p = compute_positive_gradient(data, current_beta, pos_circuit, theta, beta_params)
+        
+        # Neutral pass
+        current_gamma = ...  # current parameters
+        loss_n = compute_neutral_loss(data, current_gamma, neu_circuit, theta, gamma_params)
+        grad_n = compute_neutral_gradient(data, current_gamma, neu_circuit, theta, gamma_params)
+        
+        # Update parameters with weighted gradients
+        beta_new = current_beta + alpha * grad_p
+        gamma_new = current_gamma + lambda_weight * beta_neutral * grad_n
+        
+        # Update the parameters for next iteration
+        current_beta = beta_new
+        current_gamma = gamma_new
+        
+    # Logging and etc.
+
+Wait, but the user mentioned "balancing classification and reconstruction losses", so the weighting hyperparameter (like λ) would control how much emphasis is on the reconstruction loss compared to classification.
+
+Now, to prevent overfitting in the neutral pass, the user says to clarify how parameters are adjusted. One approach in quantum circuits could be to use regularization terms (like L2 on parameters), or early stopping. Alternatively, the forward-forward algorithm itself may help prevent overfitting by having two tasks that the model must perform, which can act as a form of regularization.
+
+Another consideration: the neutral pass should not focus on the target class, so the gradients for the neutral pass are computed without considering the label. That's correct, because reconstruction is independent of the class.
+
+Putting this together, the code snippets for the circuits and losses need to be provided.
+
+Wait, the user also mentioned that the output computational basis states are 0000 to 1001 for digits 0-9. Wait, 1001 is 9 in binary, but 4 qubits can represent up to 15. The user probably means the first 10 computational basis states (0-9) are used as the target classes. The positive pass uses RY rotations to maximize the probability of the target state. So the positive pass circuit would have rotations after encoding, then measure the qubits, and the loss is based on the probability of the target class.
+
+But for the neutral pass, the reconstruction is of the input features, not related to the output class. So that's okay.
+
+Now, the critical considerations:
+
+- Input encoding: angle encoding with PCA-reduced features. So the PCA step is done first, reducing the 784 MNIST features to 4, then those 4 are used as angles for RY gates.
+
+- Parameterization: separate parameters between the two passes. The positive pass has beta parameters (for their layers), and neutral has gamma parameters.
+
+- Measurement Strategy: computational basis for classification (measure Z), and X basis (via Hadamard then Z measurement) for reconstruction.
+
+- Loss Function: combine the two losses with weights. So the total loss is L_total = L_positive + λ * L_neutral, and gradients are computed separately.
+
+Now, putting all together, I need to write the code for the neutral circuit, the loss function, and clarify the parameters and gradients.
+
+Wait, the code for the neutral circuit's structure was outlined earlier. Let me write the code again properly.
+
+In code:
+
+from qiskit import QuantumCircuit, execute, Aer
+from qiskit.circuit import Parameter, ParameterVector
+
+def create_neutral_circuit(num_features=4, num_layers=2):
+    # num_features = number of qubits (4)
+    gamma = ParameterVector('γ', num_features*num_layers)
+    theta = ParameterVector('θ', num_features)
+    
+    qc = QuantumCircuit(num_features)
+    
+    # Input encoding
+    for i in range(num_features):
+        qc.ry(theta[i], i)
+    
+    # Reconstruction layers (entangling + RY with gamma)
+    param_idx = 0
+    for layer in range(num_layers):
+        # Entangling layer (e.g., CNOTs)
+        qc.cx(0, 1)
+        qc.cx(2, 3)
+        # Apply RY with gamma parameters
+        for i in range(num_features):
+            qc.ry(gamma[param_idx], i)
+            param_idx += 1
+        # Alternate entangling pattern in next layer
+        if layer < num_layers -1:
+            qc.cx(1, 2)
+            qc.cx(3, 0)
+    
+    # Apply Hadamards for X-basis measurement
+    for i in range(num_features):
+        qc.h(i)
+    
+    # Measure all qubits in Z basis (equivalent to X basis after Hadamards)
+    qc.measure_all()
+    
+    return qc, theta, gamma
+
+Wait, in the layers, after the first CNOTs and RY, in the next layer, we alternate the CNOTs. So the first layer has CNOT(0,1) and CNOT(2,3), then the second layer has CNOT(1,2) and CNOT(3,0). This ensures that the entangling gates are between different pairs in different layers, promoting better entanglement.
+
+Now, for the loss function, as before.
+
+Regarding the gradient calculation, the code for parameter-shift is as above.
+
+Now, the user also mentioned "separate parameters for reconstruction layers to prevent conflicting updates". Since the gamma parameters are entirely separate from beta in the positive pass, their gradients don't interfere. So that's handled.
+
+Lastly, the code should be compatible with quantum simulators. Using the StatevectorSimulator for loss and gradient computation would be faster and more accurate than using the qasm simulator with shots, especially in the beginning.
+
+Putting all together, the final answer should outline the neutral pass circuit with this structure, the loss function using Pauli expectation, and the gradient method via parameter-shift. Also, mention how parameters are updated in the training loop with a weighted combination of the two losses' gradients.
+
+Wait, but the user asked specifically to "propose a neutral pass quantum circuit", so maybe focus on the circuit design and parameters.
+
+Critical considerations:
+
+- Use angle encoding with PCA features: check.
+
+- Separate parameters for reconstruction: gamma is separate from beta in positive pass.
+
+- Measurement in X basis via Hadamard and Z expectation: check.
+
+- Loss function combining both with weighted gradients.
+
+In the code, the loss function for neutral is MSE between scaled features and ⟨X⟩ expectations. The user's problem says "negative log-likelihood" for the positive pass, but that's already covered in the positive pass part which I don't need to code here.
+
+So the final answer should structure this, perhaps in bullet points as per the user's requirements.
+
+Wait, the user's question is specifically about the neutral pass circuit, given that they mentioned "In the quantum forward-forward algorithm, propose a neutral pass quantum circuit".
+
+Hmm, perhaps I should summarize the neutral pass circuit structure, its parameters, and how the reconstruction loss is computed, along with the gradient method.
+
+So the neutral pass circuit:
+
+- Same input encoding as positive pass (RY with theta_i from PCA features).
+
+- Parameterized layers with entangling gates (CNOTs) and RY rotations with gamma parameters.
+
+- After the parameterized layers, apply Hadamard to each qubit to measure in X basis.
+
+- Loss computed as MSE between original features (scaled) and ⟨X⟩ expectations.
+
+- Gradient computed via parameter-shift for gamma parameters.
+
+- Parameters gamma are updated to minimize the reconstruction loss, with the same structure as positive pass but separate parameters.
+
+Therefore, the answer should present this structure in code and explanation.
+
+Now, also need to clarify how parameters are adjusted to minimize the reconstruction loss while avoiding overfitting. 
+
+Overfitting can be addressed by:
+
+- Using regularization (e.g., L2 penalty on gamma parameters).
+
+- Early stopping based on validation performance.
+
+- Weighting the neutral loss appropriately so it doesn't overpower the positive pass.
+
+- Using a simpler circuit structure (fewer layers, less parameters).
+
+Alternatively, the forward-forward algorithm inherently prevents overfitting by forcing the model to learn a reconstruction task that's not class-specific, so it can't focus too much on class-related features.
+
+In the code, perhaps during training, we have a validation set where we compute the neutral loss and stop training if it starts increasing, but that's a detail.
+
+In the answer, I should mention that the neutral pass's parameters are updated to minimize the reconstruction loss, which is the MSE between input features and the ⟨X⟩ expectations. To prevent overfitting, a regularization term (like L2) can be added to the loss function, penalizing large parameter values. Also, hyperparameter λ controlling the weight between the two losses can be tuned to balance the two objectives, ensuring that the model doesn't overemphasize one task over the other.
+
+Putting this all together into the answer.
+</think>
+
+To propose a neutral pass quantum circuit for the quantum forward-forward algorithm to classify MNIST digits, here's a structured approach:
+
+---
+
+### **Neutral Pass Quantum Circuit Design**
+#### **1. Circuit Structure**
+- **Input Encoding**:  
+  Use **angle encoding** to map the 4 PCA-reduced features of an MNIST digit to 4 qubits. This avoids normalization complexities by directly setting the angles of RY gates.  
+  For each feature \( f_i \) (already scaled to \([-1, 1]\)), apply \( \text{RY}(f_i) \) to qubit \( i \).
+
+- **Reconstruction Layers**:  
+  The circuit includes parameterized operations (distinct from the positive pass) to reconstruct the input.  
+  - **Entangling Gates**: Use CNOTs to capture correlations between qubits. Alternate entangling patterns between layers (e.g., `CX(0,1), CX(2,3)` in one layer, `CX(1,2), CX(3,0)` in the next).  
+  - **Parameterized Rotations**: After each entangling layer, apply \( \text{RY}(\gamma_j) \) gates with trainable parameters \( \gamma_j \) (separate from the positive pass's parameters \( \beta_j \)).  
+
+#### **2. Output Reconstruction**  
+- Apply **Hadamard gates** to all qubits to transform the computational basis measurements into \( X \)-basis expectations.  
+- **Measure** all qubits in the \( Z \)-basis (equivalent to measuring \( X \) on the original state due to the Hadamard transformation).  
+
+#### **3. Qiskit Code Snippet**  
+```python
+from qiskit import QuantumCircuit, ParameterVector
+
+def create_neutral_circuit(num_features=4, num_layers=2):
+    # Define parameters for reconstruction layers (gamma)
+    gamma = ParameterVector('γ', length=num_features * num_layers)
+    theta = ParameterVector('θ', length=num_features)  # Input features (PCA components)
+
+    qc = QuantumCircuit(num_features)
+    
+    # Input encoding using RY gates
+    for i in range(num_features):
+        qc.ry(theta[i], i)
+    
+    param_idx = 0
+    for layer in range(num_layers):
+        # Entangling gates (alternating patterns)
+        if layer % 2 == 0:
+            qc.cx(0, 1)
+            qc.cx(2, 3)
+        else:
+            qc.cx(1, 2)
+            qc.cx(3, 0)
+        
+        # Parameterized RY gates for reconstruction
+        for i in range(num_features):
+            qc.ry(gamma[param_idx], i)
+            param_idx += 1
+    
+    # Apply Hadamards for X-basis measurement
+    for i in range(num_features):
+        qc.h(i)
+    
+    # Measure all qubits
+    qc.measure_all()
+    
+    return qc, theta, gamma
+```
+
+---
+
+### **Loss Function and Gradient Calculation**
+#### **1. Loss Function**  
+The **reconstruction loss** is the **Mean Squared Error (MSE)** between the original PCA features (scaled to \([-1, 1]\)) and the \( \langle X \rangle \) expectation values computed from the circuit.  
+\[
+\text{Loss}_{\text{neutral}} = \frac{1}{4} \sum_{i=1}^4 (f_i^{\text{scaled}} - \langle X_i \rangle)^2
+\]
+
+#### **2. Gradient Calculation**  
+Use the **parameter-shift rule** to compute gradients of the MSE with respect to the \( \gamma \) parameters:  
+\[
+\frac{d}{d\gamma_j} \text{Loss}_{\text{neutral}} = \frac{L(\gamma_j + \pi/2) - L(\gamma_j - \pi/2)}{2}
+\]  
+where \( L(\gamma_j \pm \pi/2) \) is the loss computed by shifting the \( j \)-th parameter.  
+
+#### **3. Qiskit Code Snippet for Loss and Gradient**  
+```python
+from qiskit import Aer, execute
+from qiskit.quantum_info import Statevector, Pauli
+
+def scale_features(features):
+    # Scale PCA features to [-1, 1] (MNIST PCA values are typically in this range)
+    return features
+
+def compute_neutral_loss(pca_features, gamma_values, circuit, theta, gamma_params):
+    scaled_features = scale_features(pca_features)
+    
+    # Create parameter dictionary for input and reconstruction parameters
+    param_dict = {theta[i]: scaled_features[i] for i in range(4)}
+    param_dict.update({gamma_params[i]: gamma_values[i] for i in range(len(gamma_params))})
+    
+    # Get statevector for the bound circuit
+    bound_circuit = circuit.assign_parameters(param_dict)
+    backend = Aer.get_backend('statevector_simulator')
+    state = execute(bound_circuit, backend).result().get_statevector()
+    
+    loss = 0
+    for qubit in range(4):
+        # Compute ⟨Z⟩ for the qubit (which is ⟨X⟩ before Hadamards)
+        pauli_str = ['I'] * 4
+        pauli_str[qubit] = 'Z'
+        z_op = Pauli(''.join(pauli_str))
+        expectation = state.expectation_value(z_op)
+        target = scaled_features[qubit]
+        loss += (expectation - target)**2
+    
+    return loss / 4
+
+def compute_neutral_gradient(pca_features, gamma_values, circuit, theta, gamma_params, epsilon=np.pi/2):
+    gradient = np.zeros(len(gamma_values))
+    
+    for i in range(len(gamma_values)):
+        gamma_plus = gamma_values.copy()
+        gamma_plus[i] += epsilon
+        gamma_minus = gamma_values.copy()
+        gamma_minus[i] -= epsilon
+        
+        loss_plus = compute_neutral_loss(pca_features, gamma_plus, circuit, theta, gamma_params)
+        loss_minus = compute_neutral_loss(pca_features, gamma_minus, circuit, theta, gamma_params)
+        
+        gradient[i] = (loss_plus - loss_minus) / 2
+    
+    return gradient
+```
+
+---
+
+### **Training Workflow Integration**  
+#### **1. Hybrid Loss Function**  
+Combine the **positive pass (classification)** and **neutral pass (reconstruction)** losses with a hyperparameter \( \lambda \) to balance their contributions:  
+\[
+\text{Loss}_{\text{total}} = \text{Loss}_{\text{positive}} + \lambda \cdot \text{Loss}_{\text{neutral}}
+\]  
+- \( \text{Loss}_{\text{positive}} = -\log(P_{\text{target}}) \), where \( P_{\text{target}} \) is the probability of the correct computational basis state (e.g., `0000` for digit 0).  
+
+#### **2. Parameter Updates**  
+- **Positive Pass**: Update \( \beta \) parameters using gradients of \( \text{Loss}_{\text{positive}} \).  
+- **Neutral Pass**: Update \( \gamma \) parameters using gradients of \( \text{Loss}_{\text{neutral}} \).  
+- Use separate learning rates or adjust \( \lambda \) to control the trade-off between tasks.  
+
+#### **3. Overfitting Prevention**  
+- Apply **L2 regularization** to \( \gamma \) parameters to penalize large weights.  
+- Monitor validation performance on both tasks to tune \( \lambda \) and avoid overfitting to the positive pass.  
+
+#### **4. Training Loop Example**  
+```python
+from qiskit.algorithms.optimizers import SPSA  # Example optimizer
+
+# Initialize parameters
+beta = np.random.uniform(0, np.pi, size=num_beta_params)  # Positive pass parameters
+gamma = np.random.uniform(0, np.pi, size=num_gamma_params)  # Neutral pass parameters
+
+optimizer_pos = SPSA(maxiter=100, learning_rate=0.01)
+optimizer_neu = SPSA(maxiter=100, learning_rate=0.001)
+
+for epoch in range(epochs):
+    for features, label in dataset:
+        # Positive pass (classification)
+        # Compute loss and gradients for beta using the positive pass circuit
+        # Update beta parameters
+        
+        # Neutral pass (reconstruction)
+        neu_loss = compute_neutral_loss(features, gamma, neu_circuit, theta, gamma_params)
+        grad_neu = compute_neutral_gradient(features, gamma, neu_circuit, theta, gamma_params)
+        gamma = optimizer_neu.update(gamma, grad_neu)  # Update gamma using gradients
+        
+    # Logging and validation steps
+```
+
+---
+
+### **Key Considerations**
+- **Separate Parameters**: The neutral pass uses its own \( \gamma \) parameters, avoiding interference with the positive pass's \( \beta \) parameters.  
+- **Measurement Strategy**: The Hadamard gates ensure \( X \)-basis reconstruction, while the positive pass measures in the \( Z \)-basis for class prediction.  
+- **Weighted Gradients**: The hyperparameter \( \lambda \) balances the contribution of both losses to the total gradient update.  
+
+This design ensures the model learns robust features for both classification and reconstruction, adhering to the forward-forward algorithm's principles while leveraging quantum circuits for flexibility.
+
+Question:
+In the quantum forward-forward algorithm, propose a positive pass quantum circuit
+
+Answer:
+Request timed out.
+

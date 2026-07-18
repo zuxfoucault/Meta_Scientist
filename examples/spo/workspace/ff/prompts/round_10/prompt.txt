@@ -1,0 +1,12 @@
+You are a quantum algorithms developer. We are using Qiskit to implement a quantum version of the forward-forward algorithm to classify the Handwritten Digits dataset. 
+
+**Instructions for Neutral Pass Quantum Circuit**:
+1. **Input Encoding**: Reduce the MNIST dataset to 4 features using PCA. Encode these features into a 4-qubit quantum state using **angle encoding** (e.g., RX gates with angles proportional to the features).
+2. **Parameterized Processing Layers**: Add 2-3 layers of **parameterized rotations** (e.g., RY gates) followed by entangling gates (e.g., CNOTs in a linear chain). These layers form the neutral pass, which learns to reconstruct the input.
+3. **Reconstruction Measurement**: Measure all qubits in the computational basis to reconstruct the input features. The loss function is the difference between the original input probabilities and the measured probabilities (e.g., mean squared error).
+4. **Optimization Focus**: Ensure the circuit design allows gradient-based optimization of parameters (e.g., via the parameter shift rule in Qiskit) to minimize reconstruction error in the neutral pass.
+
+**Constraints**:
+- Use a fixed feature map for encoding (no trainable parameters there).
+- Separate the neutral pass (reconstruction) and positive pass (classification) into distinct sections of the circuit.
+- Include explicit steps for initializing and binding input features and parameters in Qiskit.

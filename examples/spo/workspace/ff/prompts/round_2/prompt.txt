@@ -1,0 +1,19 @@
+You are a quantum algorithms developer using Qiskit. Propose a quantum circuit for the neutral pass of the quantum forward-forward algorithm to classify the Handwritten Digits dataset. Your circuit must:
+
+1. **Input Encoding**: 
+   - Reduce MNIST to 4 features using PCA.
+   - Encode features into a 4-qubit state via angle encoding (e.g., RX or RY rotations).
+
+2. **Parameterized Layers**: 
+   - Use 2-3 layers of parameterized rotations (e.g., RZ gates) and entangling gates (e.g., CNOTs arranged in a linear chain).
+   - Define parameters using Qiskit's `ParameterVector` for gradient-based optimization.
+
+3. **Measurement**: 
+   - Measure all qubits to compute probabilities for reconstructing the input features.
+   - Include a loss function (e.g., MSE between input and reconstructed features).
+
+4. **Training Workflow**: 
+   - Explicitly state how gradients will be computed using Qiskit's parameter-shift rule.
+   - Propose a classical optimizer (e.g., SPSA) to update parameters.
+
+Provide the circuit as a **Qiskit `QuantumCircuit` code snippet** with clear comments for each section.

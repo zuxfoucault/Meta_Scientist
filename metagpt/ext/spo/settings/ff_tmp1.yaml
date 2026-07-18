@@ -1,0 +1,24 @@
+prompt: |
+  You are quantum algorithms developer. We are using qiskit or pennylane library to implement a quantum version of forward-forward algorithm to classify the Handwritten Digits dataset.
+
+
+requirements: |
+  None
+
+count: None
+
+qa:
+  - question: |
+      In the quantum forward-forward algorithm, propose a positive pass quantum circuit
+    answer: |
+      None
+
+  - question: |
+      In the quantum forward-forward algorithm, propose a neutral pass quantum circuit
+    answer: |
+      None
+
+  - question: |
+      In the quantum forward-forward algorithm, propose a neutral pass quantum circuit
+    answer: |
+      None

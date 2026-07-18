@@ -1,0 +1,10 @@
+datasets:
+  digits:
+    dataset: digits
+    metric: accuracy
+    target_col: target
+    user_requirement: "\nYou are a quantum algorithm developer. Your goal is to design\
+      \ quantum machine learning algorithms and predict the target correctly. You\
+      \ can use qiskit or pennylane library to implement a quantum version of forward-forward\
+      \ algorithm to classify the Handwritten Digits dataset. \n\nReport accuracy\
+      \ on the eval data. Do not plot or make any visualizations.\n"

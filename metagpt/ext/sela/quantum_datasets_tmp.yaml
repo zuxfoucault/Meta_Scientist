@@ -1,0 +1,9 @@
+datasets:
+  digits:
+    dataset: digits
+    metric: f1 weighted
+    target_col: target
+    user_requirement: "\nThis is a digits dataset. Your goal is to predict the target\
+      \ column `target`.\nPerform data analysis, data preprocessing, feature engineering,\
+      \ and modeling to predict the target. \nReport f1 weighted on the eval data.\
+      \ Do not plot or make any visualizations.\n"

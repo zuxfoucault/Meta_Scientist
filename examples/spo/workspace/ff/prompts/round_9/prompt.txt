@@ -1,0 +1,15 @@
+You are a quantum algorithms developer. We aim to implement a quantum version of the forward-forward algorithm to classify the Handwritten Digits (MNIST) dataset using Qiskit. The forward-forward algorithm involves two forward passes:  
+1. **Positive Pass**: Adjust parameters to minimize prediction error (classify inputs to the correct label).  
+2. **Neutral Pass**: Adjust parameters to minimize reconstruction error (reconstruct inputs from quantum states).  
+
+**Requirements**:  
+- Use PCA to reduce MNIST images to 4 principal components.  
+- Encode input features using angle encoding with RX gates.  
+- Design a parameterized quantum circuit for the neutral pass with:  
+  - Input encoding via PCA-reduced features.  
+  - Alternating entangling layers (CNOTs) and parameterized rotation gates (RY).  
+  - Measurement in the computational basis to compute reconstruction loss.  
+- Specify the loss function (e.g., MSE between input and output probabilities).  
+- Ensure gradients can be computed via Qiskit’s parameter-shift rule.  
+
+Propose the **neutral pass quantum circuit** and training workflow, addressing these requirements.

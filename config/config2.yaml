@@ -1,0 +1,168 @@
+# Full Example: https://github.com/geekan/MetaGPT/blob/main/config/config2.example.yaml
+# Reflected Code: https://github.com/geekan/MetaGPT/blob/main/metagpt/config2.py
+# Config Docs: https://docs.deepwisdom.ai/main/en/guide/get_started/configuration.html
+models:
+  "gpt-4-turbo": # model: "gpt-4-turbo"  # or gpt-3.5-turbo
+    api_type: "openai" # or azure / ollama / groq etc.
+    base_url: "https://api.openai.com/v1"
+    api_key: "YOUR_API_KEY"
+    temperature: 0
+  "gpt-5": # model: "gpt-4-turbo"  # or gpt-3.5-turbo
+    api_type: "openai" # or azure / ollama / groq etc.
+    base_url: "https://api.openai.com/v1"
+    api_key: "YOUR_API_KEY"
+    temperature: 0
+  "o3": # model: "gpt-4-turbo"  # or gpt-3.5-turbo
+    api_type: "openai" # or azure / ollama / groq etc.
+    base_url: "https://api.openai.com/v1"
+    api_key: "YOUR_API_KEY"
+    temperature: 0
+  "o3-mini": # model: "gpt-4-turbo"  # or gpt-3.5-turbo
+    api_type: "openai" # or azure / ollama / groq etc.
+    base_url: "https://api.openai.com/v1"
+    api_key: "YOUR_API_KEY"
+    temperature: 0
+  "o1-preview":
+    api_type: "openai"
+    api_key: "YOUR_API_KEY"
+    use_system_prompt: false
+    base_url: "https://api.openai.com/v1"
+    stream: false
+    temperature: 0
+  "gpt-4o": # model: "gpt-4-turbo"  # or gpt-3.5-turbo
+    api_type: "openai" # or azure / ollama / groq etc.
+    base_url: "https://api.openai.com/v1"
+    api_key: "YOUR_API_KEY"
+    temperature: 0
+  "gpt-4o-mini": # model: "gpt-4-turbo"  # or gpt-3.5-turbo
+    api_type: "openai" # or azure / ollama / groq etc.
+    base_url: "https://api.openai.com/v1"
+    api_key: "YOUR_API_KEY"
+    temperature: 0
+  "gemini-2.5-pro": # model: "gpt-4-turbo"  # or gpt-3.5-turbo
+    api_type: "gemini" # or azure / ollama / groq etc.
+    api_key: "YOUR_API_KEY"
+    temperature: 0
+  "claude-4-sonnet-20250514": # model: "gpt-4-turbo"  # or gpt-3.5-turbo
+    api_type: "claude" # "claude"  # or azure / ollama / groq etc.
+    base_url: "https://api.anthropic.com"
+    api_key: "YOUR_API_KEY"
+    temperature: 0
+  "claude-4-opus-20250514": # model: "gpt-4-turbo"  # or gpt-3.5-turbo
+    api_type: "claude" # "claude"  # or azure / ollama / groq etc.
+    base_url: "https://api.anthropic.com"
+    api_key: "YOUR_API_KEY"
+    temperature: 0
+  "claude-3-7-sonnet-20250219": # model: "gpt-4-turbo"  # or gpt-3.5-turbo
+    api_type: "claude" # "claude"  # or azure / ollama / groq etc.
+    base_url: "https://api.anthropic.com"
+    api_key: "YOUR_API_KEY"
+    temperature: 0
+  "claude-3-5-sonnet-20241022": # model: "gpt-4-turbo"  # or gpt-3.5-turbo
+    api_type: "claude" # "claude"  # or azure / ollama / groq etc.
+    base_url: "https://api.anthropic.com"
+    api_key: "YOUR_API_KEY"
+    temperature: 0
+  "claude-3-5-sonnet-v2": # model: "gpt-4-turbo"  # or gpt-3.5-turbo
+    api_type: "claude" # "claude"  # or azure / ollama / groq etc.
+    base_url: "https://api.anthropic.com"
+    api_key: "YOUR_API_KEY"
+    temperature: 0
+  "claude-3-5-sonnet-20240620": # model: "gpt-4-turbo"  # or gpt-3.5-turbo
+    api_type: "claude" # "claude"  # or azure / ollama / groq etc.
+    base_url: "https://api.anthropic.com"
+    api_key: "YOUR_API_KEY"
+    temperature: 0
+  "Qwen/Qwen2.5-Coder-7B-Instruct":
+    api_type: "openai"
+    base_url: "http://localhost:8000/v1"
+    api_key: "EMPTY"
+    temperature: 0
+  "Qwen/Qwen2.5-Coder-32B-Instruct":
+    api_type: "openai"
+    base_url: "http://localhost:8000/v1"
+    api_key: "EMPTY"
+    temperature: 0
+  "Qwen/Qwen2.5-Coder-32B-Instruct-GPTQ-Int8":
+    api_type: "openai"
+    base_url: "http://localhost:8000/v1"
+    api_key: "EMPTY"
+    temperature: 0
+  "Qwen/Qwen2.5-Coder-32B-Instruct-GPTQ-Int4":
+    api_type: "openai"
+    base_url: "http://localhost:8000/v1"
+    api_key: "EMPTY"
+    temperature: 0
+  "FuseAI/FuseO1-DeepSeekR1-QwQ-SkyT1-Flash-32B-Preview":
+    api_type: "openai"
+    base_url: "http://localhost:8000/v1"
+    api_key: "EMPTY"
+    temperature: 0
+  "FuseAI/FuseO1-DeepSeekR1-QwQ-SkyT1-32B-Preview":
+    api_type: "openai"
+    base_url: "http://localhost:8000/v1"
+    api_key: "EMPTY"
+    temperature: 0
+  "Qwen/QwQ-32B-AWQ":
+    api_type: "openai"
+    base_url: "http://localhost:8000/v1"
+    api_key: "EMPTY"
+  "Qwen/QwQ-32B":
+    api_type: "openai"
+    base_url: "http://localhost:8000/v1"
+    api_key: "EMPTY"
+    top_k: 40
+    top_p: 0.95
+    min_p: 0
+    rope_scaling:
+      factor: 4.0
+      original_max_position_embeddings: 32768
+      type: "yarn"
+  "QwQ-32B-Preview":
+    api_type: "openai"
+    base_url: "http://localhost:8080/v1"
+    api_key: "EMPTY"
+  "Llama-3.2-90B-Vision-Instruct":
+    api_type: "openai"
+    base_url: "http://localhost:8080/v1"
+    api_key: "EMPTY"
+  "Qwen/Qwen2.5-VL-72B-Instruct-AWQ":
+    api_type: "openai"
+    base_url: "http://localhost:8000/v1"
+    api_key: "EMPTY"
+  "Skywork/Skywork-OR1-32B-Preview":
+    api_type: "openai"
+    base_url: "http://localhost:8000/v1"
+    api_key: "EMPTY"
+  "Qwen/Qwen3-14B":
+    api_type: "openai"
+    base_url: "http://localhost:8000/v1"
+    api_key: "EMPTY"
+  "deepseek-ai/DeepSeek-R1-0528-Qwen3-8B":
+    api_type: "openai"
+    base_url: "http://localhost:8000/v1"
+    api_key: "EMPTY"
+  "Qwen/Qwen3-235B-A22B":
+    api_type: "openai"
+    base_url: "http://localhost:8000/v1"
+    api_key: "EMPTY"
+  "qwen3-235b-a22b-thinking-2507":
+    api_type: "openai"
+    base_url: "https://dashscope-intl.aliyuncs.com/compatible-mode/v1"
+    api_key: "YOUR_API_KEY"
+CALC_USAGE: True
+
+browser:
+  engine: "playwright" # playwright/selenium
+  browser_type: "chromium" # playwright: chromium/firefox/webkit; selenium: chrome/firefox/edge/ie
+  # engine: "selenium"  # playwright/selenium
+  # browser_type: "chrome"  # playwright: chromium/firefox/webkit; selenium: chrome/firefox/edge/ie
+
+# search:
+#   api_type: "google"
+#   api_key: "YOUR_API_KEY"
+#   cse_id: "60dd54ce0295b4b8c"
+search:
+  api_type: "google"
+  api_key: "YOUR_API_KEY"
+  cse_id: "b0c711c5f0be54ad6"

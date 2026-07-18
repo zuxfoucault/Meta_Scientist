@@ -1,0 +1,204 @@
+datasets:
+  digits:
+    dataset: digits
+    metric: accuracy
+    target_col: target
+    user_requirement: "\nYou are a quantum algorithm developer. Your goal is to design\
+      \ quantum machine learning algorithms and predict the target correctly. You\
+      \ can use qiskit or pennylane library to implement a quantum version of forward-forward\
+      \ algorithm to classify the Handwritten Digits dataset.\n\nThe source code of\
+      \ forward-forward algorithm is list below:\n# File: main.py\nimport time\nfrom\
+      \ collections import defaultdict\n\nimport hydra\nimport torch\nfrom omegaconf\
+      \ import DictConfig\n\nfrom src import utils\n\n\ndef train(opt, model, optimizer):\n\
+      \    start_time = time.time()\n    train_loader = utils.get_data(opt, \"train\"\
+      )\n    num_steps_per_epoch = len(train_loader)\n\n    for epoch in range(opt.training.epochs):\n\
+      \        train_results = defaultdict(float)\n        optimizer = utils.update_learning_rate(optimizer,\
+      \ opt, epoch)\n\n        for inputs, labels in train_loader:\n            inputs,\
+      \ labels = utils.preprocess_inputs(opt, inputs, labels)\n\n            optimizer.zero_grad()\n\
+      \n            scalar_outputs = model(inputs, labels)\n            scalar_outputs[\"\
+      Loss\"].backward()\n\n            optimizer.step()\n\n            train_results\
+      \ = utils.log_results(\n                train_results, scalar_outputs, num_steps_per_epoch\n\
+      \            )\n\n        utils.print_results(\"train\", time.time() - start_time,\
+      \ train_results, epoch)\n        start_time = time.time()\n\n        # Validate.\n\
+      \        if epoch % opt.training.val_idx == 0 and opt.training.val_idx != -1:\n\
+      \            validate_or_test(opt, model, \"val\", epoch=epoch)\n\n    return\
+      \ model\n\n\ndef validate_or_test(opt, model, partition, epoch=None):\n    test_time\
+      \ = time.time()\n    test_results = defaultdict(float)\n\n    data_loader =\
+      \ utils.get_data(opt, partition)\n    num_steps_per_epoch = len(data_loader)\n\
+      \n    model.eval()\n    print(partition)\n    with torch.no_grad():\n      \
+      \  for inputs, labels in data_loader:\n            inputs, labels = utils.preprocess_inputs(opt,\
+      \ inputs, labels)\n\n            scalar_outputs = model.forward_downstream_classification_model(\n\
+      \                inputs, labels\n            )\n            test_results = utils.log_results(\n\
+      \                test_results, scalar_outputs, num_steps_per_epoch\n       \
+      \     )\n\n    utils.print_results(partition, time.time() - test_time, test_results,\
+      \ epoch=epoch)\n    model.train()\n\n\n@hydra.main(config_path=\".\", config_name=\"\
+      config\", version_base=None)\ndef my_main(opt: DictConfig) -> None:\n    opt\
+      \ = utils.parse_args(opt)\n    model, optimizer = utils.get_model_and_optimizer(opt)\n\
+      \    model = train(opt, model, optimizer)\n    validate_or_test(opt, model,\
+      \ \"val\")\n\n    if opt.training.final_test:\n        validate_or_test(opt,\
+      \ model, \"test\")\n\n\nif __name__ == \"__main__\":\n    my_main()\n\n\n# File:\
+      \ ff_mnist.py\nimport numpy as np\nimport torch\n\nfrom src import utils\n\n\
+      \nclass FF_MNIST(torch.utils.data.Dataset):\n    def __init__(self, opt, partition,\
+      \ num_classes=10):\n        self.opt = opt\n        self.mnist = utils.get_MNIST_partition(opt,\
+      \ partition)\n        self.num_classes = num_classes\n        self.uniform_label\
+      \ = torch.ones(self.num_classes) / self.num_classes\n\n    def __getitem__(self,\
+      \ index):\n        pos_sample, neg_sample, neutral_sample, class_label = self._generate_sample(\n\
+      \            index\n        )\n\n        inputs = {\n            \"pos_images\"\
+      : pos_sample,\n            \"neg_images\": neg_sample,\n            \"neutral_sample\"\
+      : neutral_sample,\n        }\n        labels = {\"class_labels\": class_label}\n\
+      \        return inputs, labels\n\n    def __len__(self):\n        return len(self.mnist)\n\
+      \n    def _get_pos_sample(self, sample, class_label):\n        one_hot_label\
+      \ = torch.nn.functional.one_hot(\n            torch.tensor(class_label), num_classes=self.num_classes\n\
+      \        )\n        pos_sample = sample.clone()\n        pos_sample[:, 0, :\
+      \ self.num_classes] = one_hot_label\n        return pos_sample\n\n    def _get_neg_sample(self,\
+      \ sample, class_label):\n        # Create randomly sampled one-hot label.\n\
+      \        classes = list(range(self.num_classes))\n        classes.remove(class_label)\
+      \  # Remove true label from possible choices.\n        wrong_class_label = np.random.choice(classes)\n\
+      \        one_hot_label = torch.nn.functional.one_hot(\n            torch.tensor(wrong_class_label),\
+      \ num_classes=self.num_classes\n        )\n        neg_sample = sample.clone()\n\
+      \        neg_sample[:, 0, : self.num_classes] = one_hot_label\n        return\
+      \ neg_sample\n\n    def _get_neutral_sample(self, z):\n        z[:, 0, : self.num_classes]\
+      \ = self.uniform_label\n        return z\n\n    def _generate_sample(self, index):\n\
+      \        # Get MNIST sample.\n        sample, class_label = self.mnist[index]\n\
+      \        pos_sample = self._get_pos_sample(sample, class_label)\n        neg_sample\
+      \ = self._get_neg_sample(sample, class_label)\n        neutral_sample = self._get_neutral_sample(sample)\n\
+      \        return pos_sample, neg_sample, neutral_sample, class_label\n\n\n# File:\
+      \ __init__.py\n\n\n# File: utils.py\nimport os\nimport random\nfrom datetime\
+      \ import timedelta\n\nimport numpy as np\nimport torch\nimport torchvision\n\
+      from hydra.utils import get_original_cwd\nfrom omegaconf import OmegaConf\n\n\
+      from src import ff_mnist, ff_model\n\n\ndef parse_args(opt):\n    np.random.seed(opt.seed)\n\
+      \    torch.manual_seed(opt.seed)\n    random.seed(opt.seed)\n\n    print(OmegaConf.to_yaml(opt))\n\
+      \    return opt\n\n\ndef get_model_and_optimizer(opt):\n    model = ff_model.FF_model(opt)\n\
+      \    if \"cuda\" in opt.device:\n        model = model.cuda()\n    print(model,\
+      \ \"\\n\")\n\n    # Create optimizer with different hyper-parameters for the\
+      \ main model\n    # and the downstream classification model.\n    main_model_params\
+      \ = [\n        p\n        for p in model.parameters()\n        if all(p is not\
+      \ x for x in model.linear_classifier.parameters())\n    ]\n    optimizer = torch.optim.SGD(\n\
+      \        [\n            {\n                \"params\": main_model_params,\n\
+      \                \"lr\": opt.training.learning_rate,\n                \"weight_decay\"\
+      : opt.training.weight_decay,\n                \"momentum\": opt.training.momentum,\n\
+      \            },\n            {\n                \"params\": model.linear_classifier.parameters(),\n\
+      \                \"lr\": opt.training.downstream_learning_rate,\n          \
+      \      \"weight_decay\": opt.training.downstream_weight_decay,\n           \
+      \     \"momentum\": opt.training.momentum,\n            },\n        ]\n    )\n\
+      \    return model, optimizer\n\n\ndef get_data(opt, partition):\n    dataset\
+      \ = ff_mnist.FF_MNIST(opt, partition)\n\n    # Improve reproducibility in dataloader.\n\
+      \    g = torch.Generator()\n    g.manual_seed(opt.seed)\n\n    return torch.utils.data.DataLoader(\n\
+      \        dataset,\n        batch_size=opt.input.batch_size,\n        drop_last=True,\n\
+      \        shuffle=True,\n        worker_init_fn=seed_worker,\n        generator=g,\n\
+      \        num_workers=4,\n        persistent_workers=True,\n    )\n\n\ndef seed_worker(worker_id):\n\
+      \    worker_seed = torch.initial_seed() % 2 ** 32\n    np.random.seed(worker_seed)\n\
+      \    random.seed(worker_seed)\n\n\ndef get_MNIST_partition(opt, partition):\n\
+      \    if partition in [\"train\", \"val\", \"train_val\"]:\n        mnist = torchvision.datasets.MNIST(\n\
+      \            os.path.join(get_original_cwd(), opt.input.path),\n           \
+      \ train=True,\n            download=True,\n            transform=torchvision.transforms.ToTensor(),\n\
+      \        )\n    elif partition in [\"test\"]:\n        mnist = torchvision.datasets.MNIST(\n\
+      \            os.path.join(get_original_cwd(), opt.input.path),\n           \
+      \ train=False,\n            download=True,\n            transform=torchvision.transforms.ToTensor(),\n\
+      \        )\n    else:\n        raise NotImplementedError\n\n    if partition\
+      \ == \"train\":\n        mnist = torch.utils.data.Subset(mnist, range(50000))\n\
+      \    elif partition == \"val\":\n        mnist = torchvision.datasets.MNIST(\n\
+      \            os.path.join(get_original_cwd(), opt.input.path),\n           \
+      \ train=True,\n            download=True,\n            transform=torchvision.transforms.ToTensor(),\n\
+      \        )\n        mnist = torch.utils.data.Subset(mnist, range(50000, 60000))\n\
+      \n    return mnist\n\n\ndef dict_to_cuda(dict):\n    for key, value in dict.items():\n\
+      \        dict[key] = value.cuda(non_blocking=True)\n    return dict\n\n\ndef\
+      \ preprocess_inputs(opt, inputs, labels):\n    if \"cuda\" in opt.device:\n\
+      \        inputs = dict_to_cuda(inputs)\n        labels = dict_to_cuda(labels)\n\
+      \    return inputs, labels\n\n\ndef get_linear_cooldown_lr(opt, epoch, lr):\n\
+      \    if epoch > (opt.training.epochs // 2):\n        return lr * 2 * (1 + opt.training.epochs\
+      \ - epoch) / opt.training.epochs\n    else:\n        return lr\n\n\ndef update_learning_rate(optimizer,\
+      \ opt, epoch):\n    optimizer.param_groups[0][\"lr\"] = get_linear_cooldown_lr(\n\
+      \        opt, epoch, opt.training.learning_rate\n    )\n    optimizer.param_groups[1][\"\
+      lr\"] = get_linear_cooldown_lr(\n        opt, epoch, opt.training.downstream_learning_rate\n\
+      \    )\n    return optimizer\n\n\ndef get_accuracy(opt, output, target):\n \
+      \   \"\"\"Computes the accuracy.\"\"\"\n    with torch.no_grad():\n        prediction\
+      \ = torch.argmax(output, dim=1)\n        return (prediction == target).sum()\
+      \ / opt.input.batch_size\n\n\ndef print_results(partition, iteration_time, scalar_outputs,\
+      \ epoch=None):\n    if epoch is not None:\n        print(f\"Epoch {epoch} \\\
+      t\", end=\"\")\n\n    print(\n        f\"{partition} \\t \\t\"\n        f\"\
+      Time: {timedelta(seconds=iteration_time)} \\t\",\n        end=\"\",\n    )\n\
+      \    if scalar_outputs is not None:\n        for key, value in scalar_outputs.items():\n\
+      \            print(f\"{key}: {value:.4f} \\t\", end=\"\")\n    print()\n\n\n\
+      def log_results(result_dict, scalar_outputs, num_steps):\n    for key, value\
+      \ in scalar_outputs.items():\n        if isinstance(value, float):\n       \
+      \     result_dict[key] += value / num_steps\n        else:\n            result_dict[key]\
+      \ += value.item() / num_steps\n    return result_dict\n\n\n# File: ff_model.py\n\
+      import math\n\nimport torch\nimport torch.nn as nn\n\nfrom src import utils\n\
+      \n\nclass FF_model(torch.nn.Module):\n    \"\"\"The model trained with Forward-Forward\
+      \ (FF).\"\"\"\n\n    def __init__(self, opt):\n        super(FF_model, self).__init__()\n\
+      \n        self.opt = opt\n        self.num_channels = [self.opt.model.hidden_dim]\
+      \ * self.opt.model.num_layers\n        self.act_fn = ReLU_full_grad()\n\n  \
+      \      # Initialize the model.\n        self.model = nn.ModuleList([nn.Linear(784,\
+      \ self.num_channels[0])])\n        for i in range(1, len(self.num_channels)):\n\
+      \            self.model.append(nn.Linear(self.num_channels[i - 1], self.num_channels[i]))\n\
+      \n        # Initialize forward-forward loss.\n        self.ff_loss = nn.BCEWithLogitsLoss()\n\
+      \n        # Initialize peer normalization loss.\n        self.running_means\
+      \ = [\n            torch.zeros(self.num_channels[i], device=self.opt.device)\
+      \ + 0.5\n            for i in range(self.opt.model.num_layers)\n        ]\n\n\
+      \        # Initialize downstream classification loss.\n        channels_for_classification_loss\
+      \ = sum(\n            self.num_channels[-i] for i in range(self.opt.model.num_layers\
+      \ - 1)\n        )\n        self.linear_classifier = nn.Sequential(\n       \
+      \     nn.Linear(channels_for_classification_loss, 10, bias=False)\n        )\n\
+      \        self.classification_loss = nn.CrossEntropyLoss()\n\n        # Initialize\
+      \ weights.\n        self._init_weights()\n\n    def _init_weights(self):\n \
+      \       for m in self.model.modules():\n            if isinstance(m, nn.Linear):\n\
+      \                torch.nn.init.normal_(\n                    m.weight, mean=0,\
+      \ std=1 / math.sqrt(m.weight.shape[0])\n                )\n                torch.nn.init.zeros_(m.bias)\n\
+      \n        for m in self.linear_classifier.modules():\n            if isinstance(m,\
+      \ nn.Linear):\n                nn.init.zeros_(m.weight)\n\n    def _layer_norm(self,\
+      \ z, eps=1e-8):\n        return z / (torch.sqrt(torch.mean(z ** 2, dim=-1, keepdim=True))\
+      \ + eps)\n\n    def _calc_peer_normalization_loss(self, idx, z):\n        #\
+      \ Only calculate mean activity over positive samples.\n        mean_activity\
+      \ = torch.mean(z[:self.opt.input.batch_size], dim=0)\n\n        self.running_means[idx]\
+      \ = self.running_means[\n            idx\n        ].detach() * self.opt.model.momentum\
+      \ + mean_activity * (\n            1 - self.opt.model.momentum\n        )\n\n\
+      \        peer_loss = (torch.mean(self.running_means[idx]) - self.running_means[idx])\
+      \ ** 2\n        return torch.mean(peer_loss)\n\n    def _calc_ff_loss(self,\
+      \ z, labels):\n        sum_of_squares = torch.sum(z ** 2, dim=-1)\n\n      \
+      \  logits = sum_of_squares - z.shape[1]\n        ff_loss = self.ff_loss(logits,\
+      \ labels.float())\n\n        with torch.no_grad():\n            ff_accuracy\
+      \ = (\n                torch.sum((torch.sigmoid(logits) > 0.5) == labels)\n\
+      \                / z.shape[0]\n            ).item()\n        return ff_loss,\
+      \ ff_accuracy\n\n    def forward(self, inputs, labels):\n        scalar_outputs\
+      \ = {\n            \"Loss\": torch.zeros(1, device=self.opt.device),\n     \
+      \       \"Peer Normalization\": torch.zeros(1, device=self.opt.device),\n  \
+      \      }\n\n        # Concatenate positive and negative samples and create corresponding\
+      \ labels.\n        z = torch.cat([inputs[\"pos_images\"], inputs[\"neg_images\"\
+      ]], dim=0)\n        posneg_labels = torch.zeros(z.shape[0], device=self.opt.device)\n\
+      \        posneg_labels[: self.opt.input.batch_size] = 1\n\n        z = z.reshape(z.shape[0],\
+      \ -1)\n        z = self._layer_norm(z)\n\n        for idx, layer in enumerate(self.model):\n\
+      \            z = layer(z)\n            z = self.act_fn.apply(z)\n\n        \
+      \    if self.opt.model.peer_normalization > 0:\n                peer_loss =\
+      \ self._calc_peer_normalization_loss(idx, z)\n                scalar_outputs[\"\
+      Peer Normalization\"] += peer_loss\n                scalar_outputs[\"Loss\"\
+      ] += self.opt.model.peer_normalization * peer_loss\n\n            ff_loss, ff_accuracy\
+      \ = self._calc_ff_loss(z, posneg_labels)\n            scalar_outputs[f\"loss_layer_{idx}\"\
+      ] = ff_loss\n            scalar_outputs[f\"ff_accuracy_layer_{idx}\"] = ff_accuracy\n\
+      \            scalar_outputs[\"Loss\"] += ff_loss\n            z = z.detach()\n\
+      \n            z = self._layer_norm(z)\n\n        scalar_outputs = self.forward_downstream_classification_model(\n\
+      \            inputs, labels, scalar_outputs=scalar_outputs\n        )\n\n  \
+      \      return scalar_outputs\n\n    def forward_downstream_classification_model(\n\
+      \        self, inputs, labels, scalar_outputs=None,\n    ):\n        if scalar_outputs\
+      \ is None:\n            scalar_outputs = {\n                \"Loss\": torch.zeros(1,\
+      \ device=self.opt.device),\n            }\n\n        z = inputs[\"neutral_sample\"\
+      ]\n        z = z.reshape(z.shape[0], -1)\n        z = self._layer_norm(z)\n\n\
+      \        input_classification_model = []\n\n        with torch.no_grad():\n\
+      \            for idx, layer in enumerate(self.model):\n                z = layer(z)\n\
+      \                z = self.act_fn.apply(z)\n                z = self._layer_norm(z)\n\
+      \n                if idx >= 1:\n                    input_classification_model.append(z)\n\
+      \n        input_classification_model = torch.concat(input_classification_model,\
+      \ dim=-1)\n\n        output = self.linear_classifier(input_classification_model.detach())\n\
+      \        output = output - torch.max(output, dim=-1, keepdim=True)[0]\n    \
+      \    classification_loss = self.classification_loss(output, labels[\"class_labels\"\
+      ])\n        classification_accuracy = utils.get_accuracy(\n            self.opt,\
+      \ output.data, labels[\"class_labels\"]\n        )\n\n        scalar_outputs[\"\
+      Loss\"] += classification_loss\n        scalar_outputs[\"classification_loss\"\
+      ] = classification_loss\n        scalar_outputs[\"classification_accuracy\"\
+      ] = classification_accuracy\n        return scalar_outputs\n\n\nclass ReLU_full_grad(torch.autograd.Function):\n\
+      \    \"\"\" ReLU activation function that passes through the gradient irrespective\
+      \ of its input value. \"\"\"\n\n    @staticmethod\n    def forward(ctx, input):\n\
+      \        return input.clamp(min=0)\n\n    @staticmethod\n    def backward(ctx,\
+      \ grad_output):\n        return grad_output.clone()\n\n\n\n\nYour goal is to\
+      \ design a quantum version of the above.\n\nReport accuracy on the eval data.\
+      \ Do not plot or make any visualizations.\n"

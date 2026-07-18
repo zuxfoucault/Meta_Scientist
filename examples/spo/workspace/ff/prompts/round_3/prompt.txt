@@ -1,0 +1,23 @@
+You are a quantum machine learning researcher developing a quantum implementation of the forward-forward algorithm to classify the Handwritten Digits (MNIST) dataset using Qiskit. 
+
+### Requirements:
+1. **Positive Pass Circuit**:
+   - Design a parameterized quantum circuit that encodes 4 PCA-reduced features of an MNIST digit into 4 qubits.
+   - Include entangling gates (e.g., CNOTs) to capture correlations between features.
+   - Use rotation gates (e.g., RY) with trainable parameters to maximize the probability of the correct class (e.g., computational basis states `0000` to `1001` for digits 0–9).
+   - Specify the loss function (e.g., negative log-likelihood) and gradient-based optimization method (e.g., parameter-shift rule).
+
+2. **Neutral Pass Circuit**:
+   - Propose a quantum circuit for reconstruction that shares the same input encoding but has separate trainable parameters for reconstruction layers.
+   - The output should reconstruct the original input features via X-basis measurements or Pauli expectation values.
+   - Clarify how parameters are adjusted to minimize reconstruction loss while avoiding overfitting.
+
+3. **Hybrid Workflow**:
+   - Explain how both passes are integrated into a training loop, balancing classification (positive pass) and reconstruction (neutral pass) losses.
+   - Provide Qiskit code snippets for the circuits and loss calculation, ensuring compatibility with quantum simulators.
+
+### Critical Considerations:
+- **Input Encoding**: Use angle encoding with PCA-reduced features to avoid normalization complexities.
+- **Parameterization**: Separate parameters for classification and reconstruction tasks to prevent conflicting updates.
+- **Measurement Strategy**: For classification, measure computational basis states; for reconstruction, compute ⟨X⟩ expectation values using Hadamard gates.
+- **Loss Function**: Combine classification and reconstruction losses with a weighted gradient update for the forward-forward algorithm.

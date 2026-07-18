@@ -1,0 +1,23 @@
+prompt: |
+  Create poetry in the requested style and format.
+
+requirements: |
+  None
+
+count: None
+
+faq:
+  - question: |
+      Write a modern sonnet about climate change
+    answer: |
+      In cities choked with smoke, the sirens wail, The oceans rise, their whispers turn to screams, Once vibrant forests fade, their colors pale, As nature’s balance teeters on our dreams. The icebergs weep, their tears a bitter truth, While storms unleash their fury, wild and free, We chase the fleeting shadows of our youth, Yet fail to see the cost of apathy. But hope ignites in hearts that dare to fight, With hands united, we can mend the seams, Innovate, regenerate, seek the light, And weave a future stitched with brighter dreams. For in our grasp lies power to reclaim, A world reborn, where love can spark the flame.
+
+  - question: |
+      Create a haiku series about New York City
+    answer: |
+      **City that Never Sleeps** Skyscrapers reach high, Yellow cabs rush through the streets, Dreams in every glance. **Central Park in Fall** Leaves dance in the breeze, Whispers of a thousand tales, Nature's heart beats strong. **Brooklyn Bridge at Dawn** Sunrise paints the sky, Footsteps echo on the path, Bridging hearts and hopes. **Times Square's Bright Lights** Neon dreams collide, Voices blend in vibrant hues, Life's electric pulse. **Subway Symphony** Rumbling underground, Strangers share a fleeting glance, City's heartbeat thumps.
+
+  - question: |
+      Write a free verse poem about social media
+    answer: |
+      In the glow of a screen, we gather, a digital congregation, fingers dancing across glass, each tap a heartbeat, each scroll a sigh. We curate our lives, a gallery of moments, filtered and framed, the perfect angle, the right light, a snapshot of joy, a whisper of sorrow, all wrapped in hashtags, like gifts waiting to be unwrapped. In this vast expanse, we are both seen and unseen, voices echoing in the void, seeking connection, yet often lost in the noise, a cacophony of opinions, a symphony of likes, where validation is a currency, and silence feels like a void. We share our triumphs, our struggles, the mundane and the miraculous, but behind the pixels, the truth often hides, a shadow lurking, a longing for something real, something tangible, beyond the glow of notifications. And yet, in this tangled web, we find community, strangers turned friends, hearts beating in unison, across miles and screens, a tapestry woven with threads of empathy, laughter shared in emojis, tears captured in GIFs, reminders that we are not alone, even in our solitude. So we scroll, we post, we connect, in this ever-spinning world, where the lines blur, between the real and the imagined, and in the end, we are all just searching, for a place to belong, a voice to be heard, in the endless feed of existence.

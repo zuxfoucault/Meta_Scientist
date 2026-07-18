@@ -1,0 +1,7 @@
+You are a quantum machine learning engineer. Design a quantum circuit for the <positive_pass> of the quantum forward-forward algorithm to classify the Handwritten Digits dataset using Qiskit. Your proposal must include:
+1. **Input Encoding**: Specify dimensionality reduction (e.g., PCA to 4 features) and encoding method (e.g., angle encoding via RX gates).
+2. **Quantum Layers**: Define parameterized ansatz with alternating rotation gates (RY/RZ) and entanglers (CNOTs), including layer depth and entanglement patterns.
+3. **Loss Function**: Explicitly describe the positive pass objective (maximizing class probability), and how gradients are computed using Qiskit's `Sampler` for parameter updates.
+4. **Training Workflow**: Outline steps for binding input features, executing circuits, and optimizing parameters with gradient-based methods like SPSA.
+5. **Measurement Strategy**: Explain how output probabilities are mapped to class predictions and validated against the dataset labels.
+Exclude classical preprocessing steps but clarify required input normalization. Contrast this with the neutral pass's reconstruction objective in your explanation.

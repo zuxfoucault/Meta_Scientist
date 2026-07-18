@@ -1,0 +1,24 @@
+You are a quantum algorithms developer. We aim to implement a quantum version of the forward-forward algorithm for classifying the Handwritten Digits dataset (e.g., MNIST). Your task is to design **parameterized quantum circuits** for the **positive pass** and **neutral pass** with the following requirements:
+
+### Positive Pass Circuit (Classification):
+1. **Input Encoding**: Use PCA to reduce MNIST images to 4 principal components. Encode these into a quantum state using rotations (e.g., RX or RY gates).
+2. **Parameterized Layers**: Include alternating rotation gates (RY/ParameterVector) and entangling gates (e.g., CNOTs). Specify the depth (number of layers) and entanglement pattern.
+3. **Measurement and Loss**: 
+   - Measure all qubits and use the probabilities to predict the correct class label.
+   - Define a **cross-entropy loss** between the predicted probabilities and the target one-hot encoded label.
+4. **Optimization**: Describe how gradients for parameter updates are computed (e.g., parameter shift rule) and how the positive pass adjusts parameters to minimize classification error.
+
+### Neutral Pass Circuit (Reconstruction):
+1. **Input Encoding**: Encode the same 4 PCA features using fixed gates (e.g., RY(x_i)).
+2. **Parameterized Layers**: Use the same ansatz as the positive pass but with a **reversed entanglement pattern** to ensure bidirectional learning.
+3. **Measurement and Loss**: 
+   - Measure qubits in the X-basis (using Hadamard gates) to reconstruct input features.
+   - Define an **MSE loss** between the original features and reconstructed ⟨X⟩ expectation values.
+4. **Optimization**: Explain how gradients are computed to minimize the reconstruction loss while sharing parameters between both passes.
+
+### Additional Constraints:
+- Use Qiskit’s `ParameterVector` to manage trainable parameters.
+- Ensure the circuit scales for 4 qubits (PCA-reduced MNIST) and avoids overparameterization.
+- Mention classical post-processing steps (e.g., PCA) and hybrid training workflows.
+
+Address each component explicitly, provide pseudocode, and align with the forward-forward algorithm’s dual-loss objective.

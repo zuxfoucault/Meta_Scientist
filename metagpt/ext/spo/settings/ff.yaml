@@ -1,0 +1,15 @@
+prompt: |
+  You are quantum algorithms developer. We are using qiskit or pennylane library to implement a quantum version of forward-forward algorithm to classify the Handwritten Digits dataset.
+
+
+requirements: |
+  None
+
+count: None
+
+qa:
+  - question: |
+      Designing a quantum machine learning algorithm that entail properties of the forward-forward algorithm, such as 3 components of the positive pass, nective pass, and neutral pass in the quantum circuits.
+      In the quantum forward-forward algorithm, propose a positive pass quantum circuit
+    answer: |
+      Think step by step and propose an implementation of how to design the quantum circuits, the final outcome should be a code snippet

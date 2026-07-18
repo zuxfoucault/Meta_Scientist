@@ -1,0 +1,9 @@
+# setup data related path
+datasets_dir: "/gpfs/fs0/project/a/aspuru/foucault/dataset" # path to the datasets directory
+source_code_dir: "/gpfs/fs0/project/a/aspuru/foucault/dataset/algorithms/mlp" # path to the datasets directory
+# datasets_dir: "/home/foucault/proj/dataset" # path to the datasets directory
+work_dir: "workspace" # path to the workspace directory
+# work_dir: workspace # path to the workspace directory
+role_dir: storage/SELA # path to the role directory
+
+# NOTE: remember to create os.path.join(self.state["work_dir"], self.state["task"], ie. workspace/digits/
