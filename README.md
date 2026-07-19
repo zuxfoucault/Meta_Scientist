@@ -1,6 +1,6 @@
 # MetaScientist
 
-Quantum machine-learning experiments driven by LLM agents with Monte Carlo Tree Search.
+Self improving agentic framework (Quantum machine-learning implementation) driven by LLM agents with Monte Carlo Tree Search.
 This repository is a research fork based on [MetaGPT](https://github.com/FoundationAgents/MetaGPT) and augmented framework to quantum ML pipeline search, integrated with web-search, planning, dual-loop research pipeline.
 
 ## Main entry point
