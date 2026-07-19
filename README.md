@@ -3,6 +3,8 @@
 Self improving agentic framework (Quantum machine-learning implementation) driven by LLM agents with Monte Carlo Tree Search.
 This repository is a research fork based on [MetaGPT](https://github.com/FoundationAgents/MetaGPT) and augmented framework to quantum ML pipeline search, integrated with web-search, planning, dual-loop research pipeline.
 
+Framework for the paper: [Automated algorithm search for QML](https://www.researchgate.net/publication/396838895_Automated_Algorithm_Search_for_QML)
+
 ## Main entry point
 
 The experiment runner is [`metagpt/ext/sela/run_q_experiment.py`](metagpt/ext/sela/run_q_experiment.py):
